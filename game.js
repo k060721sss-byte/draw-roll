@@ -255,34 +255,34 @@
     try {
       if (!ac) {
         ac = new (window.AudioContext || window.webkitAudioContext)();
-        const o = ac.createBufferSource(), v = ac.createGain(); o.buffer = diesel(ac); o.loop = true; o.playbackRate.value = 0.5; v.gain.value = 0;
-        o.connect(v).connect(ac.destination); o.start(); eng = { o, v };
+        const o = ac.createBufferSource(), l = ac.createBiquadFilter(), m = ac.createBiquadFilter(), v = ac.createGain(); l.type = "lowpass"; l.frequency.value = 850; l.Q.value = 0.5;
+        m.type = "peaking"; m.frequency.value = 240; m.Q.value = 0.6; m.gain.value = 11; // 차체 울림. 폰 스피커는 이 위쪽만 들린다
+        o.buffer = diesel(ac); o.loop = true; o.playbackRate.value = 0.5; v.gain.value = 0;
+        o.connect(l).connect(m).connect(v).connect(ac.destination); o.start(); eng = { o, v };
         noise = ac.createBuffer(1, ac.sampleRate * 0.2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
       }
       ac.resume();
     } catch (e) { ac = null; }
   }
-  // 낡은 디젤 트럭: 4기통이 초당 24번 터지는 소리 1.33초를 만들어 되풀이한다 (빨리 돌리면 = 속도가 나면 높아진다)
+  // 낡은 디젤 트럭: 4기통이 초당 19번 터지는 소리 1.7초를 만들어 되풀이한다 (빨리 돌리면 = 속도가 나면 조금 높아진다)
   function diesel(ac) {
-    const R = ac.sampleRate, one = Math.round(R / 24), N = one * 32, B = ac.createBuffer(1, N, R), d = B.getChannelData(0), T = Math.PI * 2;
-    const CYL = [1, 0.62, 0.88, 0.5]; // 실린더마다 힘이 달라서 덜덜거린다
+    const R = ac.sampleRate, one = Math.round(R / 19), N = one * 32, B = ac.createBuffer(1, N, R), d = B.getChannelData(0), T = Math.PI * 2;
+    const CYL = [1, 0.5, 0.8, 0.35]; // 실린더마다 힘이 달라서 덜덜거린다
     for (let k = 0; k < 32; k++) {
-      const a = CYL[k % 4] * (0.8 + Math.random() * 0.35), at = k * one + Math.floor((Math.random() - 0.3) * one * 0.14), p = Math.random() * T, c = 0.6 + Math.random() * 0.8; let lp = 0;
-      for (let i = 0; i < R * 0.09; i++) {
-        const t = i / R, w = Math.random() * 2 - 1; lp += (w - lp) * 0.35;
-        const boom = Math.sin(T * (78 * t + 1.1 * (1 - Math.exp(-t * 60)))) * Math.exp(-t * 34) + Math.sin(T * 165 * t) * Math.exp(-t * 48) * 0.6; // 탈탈
-        const clack = (Math.sin(T * 1150 * t + p) * 0.5 + Math.sin(T * 1930 * t) * 0.3 + (w - lp) * 0.5) * Math.exp(-t * 110) * c; // 쇳소리 (폰 스피커는 저음을 못 내서 이 소리가 주로 들린다)
-        const panel = Math.sin(T * 310 * t + p) * Math.exp(-t * 26) * 0.22 + lp * Math.exp(-t * 40) * 0.35; // 차체와 배기
-        d[(at + i + N) % N] += a * (boom * 0.5 + clack * 1.5 + panel * 2.2) * Math.min(1, i / 40);
+      const a = CYL[k % 4] * (0.85 + Math.random() * 0.3), at = k * one + Math.floor((Math.random() - 0.3) * one * 0.12); let l1 = 0, l2 = 0;
+      for (let i = 0; i < R * 0.14; i++) {
+        const t = i / R; l1 += (Math.random() * 2 - 1 - l1) * 0.09; l2 += (l1 - l2) * 0.09; // 두 번 깎은 잡음 = 배기 가스
+        const boom = Math.sin(T * (50 * t + 0.9 * (1 - Math.exp(-t * 45)))) * Math.exp(-t * 17) + Math.sin(T * 104 * t) * Math.exp(-t * 24) * 0.7; // 쿵
+        d[(at + i + N) % N] += a * (boom + l2 * Math.exp(-t * 22) * 5 + l1 * Math.exp(-t * 90) * 1.1) * Math.min(1, i / 60);
       }
     }
-    for (let i = 0; i < N; i++) d[i] = Math.tanh(d[i] * 1.3) * 0.8;
+    for (let i = 0; i < N; i++) d[i] = Math.tanh(d[i] * 1.9 + 0.25) * 0.8 - 0.19; // 세게 눌러 거칠게. 여기서 생기는 배음 덕에 폰 스피커에서도 들린다
     return B;
   }
   function engine(v) { // v = 0이면 푸드득 꺼진다
     if (!ac || !eng) return;
-    eng.v.gain.setTargetAtTime(store.mute || !v ? 0 : 0.1 + Math.min(0.05, v * 0.005), ac.currentTime, v ? 0.08 : 0.16);
-    eng.o.playbackRate.setTargetAtTime(v ? 0.8 + Math.min(1.1, v * 0.09) : 0.35, ac.currentTime, v ? 0.18 : 0.12);
+    eng.v.gain.setTargetAtTime(store.mute || !v ? 0 : 0.07 + Math.min(0.03, v * 0.003), ac.currentTime, v ? 0.08 : 0.16);
+    eng.o.playbackRate.setTargetAtTime(v ? 0.85 + Math.min(0.5, v * 0.045) : 0.35, ac.currentTime, v ? 0.18 : 0.12);
   }
   function thud(v) { if (!ac || store.mute) return; const s = ac.createBufferSource(), l = ac.createBiquadFilter(), a = ac.createGain(); s.buffer = noise; l.type = "lowpass"; l.frequency.value = 300 + v * 25; a.gain.value = Math.min(0.5, v / 50); s.connect(l).connect(a).connect(ac.destination); s.start(); }
   function beep(f0, f1, d, at, vol) { if (!ac || store.mute) return; const T = ac.currentTime + (at || 0), o = ac.createOscillator(), a = ac.createGain(); o.type = "square"; o.frequency.setValueAtTime(f0, T); o.frequency.exponentialRampToValueAtTime(f1, T + d); a.gain.setValueAtTime(vol || 0.07, T); a.gain.exponentialRampToValueAtTime(0.001, T + d); o.connect(a).connect(ac.destination); o.start(T); o.stop(T + d); }
