@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 방문자 집계: Google Analytics 4 (화면에는 영향 없음) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NMXTZ56Z"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  // 머문 시간 보정: 화면을 보고 있는 동안 15초마다 신호를 보낸다 (허브와 같음)
+  setInterval(function(){ if (!document.hidden) gtag('event', 'still_here'); }, 15000);
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>그린 대로 굴러감 · 5분만</title>
+<meta name="description" content="대충 그린 탈것이 진짜로 굴러간다. 바퀴는 네모여도 된다. 집까지 500m, 직접 그린 차로 가 보는 게임.">
+<meta name="robots" content="noindex"> <!-- 공개 전: 검색에 안 나오게 -->
+<meta name="theme-color" content="#8fd6ff">
+<link rel="canonical" href="https://5bunman.kr/draw-roll/">
+<meta property="og:title" content="그린 대로 굴러감">
+<meta property="og:description" content="바퀴는 네모여도 된다. 대충 그리면 진짜로 굴러간다.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://5bunman.kr/draw-roll/">
+<meta property="og:image" content="https://5bunman.kr/assets/draw-roll.jpg?v=116434e0">
+<meta property="og:image:width" content="1500">
+<meta property="og:image:height" content="650">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.ico?v=910bdb80" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=2ad6594c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Jua&display=swap">
+<link rel="stylesheet" href="style.css?v=d609ca92">
+</head>
+<body data-screen="title">
+<canvas id="c" aria-label="탈것을 그리고 굴리는 화면"></canvas>
+
+<section class="scr title" data-for="title">
+  <div class="row top">
+    <a class="pill" href="/" data-t>← 5분만</a>
+    <button class="pill" id="langBtn" type="button">EN</button>
+  </div>
+  <div class="head">
+    <h1><span data-t>그린 대로</span><br><span data-t>굴러감</span></h1>
+    <p class="copy" id="copy"></p>
+  </div>
+  <div class="foot">
+    <button class="btn main" id="start" type="button" data-t>그리기</button>
+    <div class="two">
+      <button class="btn" id="startDay" type="button" data-t>오늘의 길</button>
+      <button class="btn" id="dexBtn" type="button"><span data-t>면허증</span> <b id="dexN"></b></button>
+    </div>
+  </div>
+</section>
+
+<section class="scr draw" data-for="draw">
+  <div class="row top">
+    <button class="pill" id="drawBack" type="button" data-t>← 처음</button>
+    <span class="pill flat" id="courseName"></span>
+  </div>
+  <p class="guide" id="guide" role="status"></p>
+  <div class="foot">
+    <div class="ink" aria-hidden="true"><i id="inkBar"></i><span data-t>잉크</span></div>
+    <div class="tools">
+      <div class="seg" role="group">
+        <button type="button" id="toolBody" aria-pressed="true" data-t>몸통</button>
+        <button type="button" id="toolWheel" aria-pressed="false" data-t>바퀴</button>
+      </div>
+      <button class="btn small" id="undo" type="button" data-t>한 줄 취소</button>
+      <button class="btn small" id="clear" type="button" data-t>다 지우기</button>
+    </div>
+    <button class="btn main" id="roll" type="button" data-t>굴리기</button>
+    <p class="rival" id="rival"></p>
+  </div>
+</section>
+
+<section class="scr run" data-for="run">
+  <div class="row top">
+    <button class="pill" id="quit" type="button" data-t>그만</button>
+    <div class="dist"><b id="dist">0</b><span>m</span></div>
+    <button class="pill" id="mute" type="button" aria-label="소리">🔊</button>
+  </div>
+  <div class="road" aria-hidden="true"><i id="roadMe"></i><i id="roadGhost"></i></div>
+  <p class="toast" id="toast" role="status"></p>
+  <div class="foot">
+    <div class="two run-btns">
+      <button class="btn main" id="kick" type="button"><span data-t>발로 차기</span> <em id="kickN"></em></button>
+      <button class="btn" id="fast" type="button" aria-pressed="false">x2</button>
+    </div>
+  </div>
+</section>
+
+<section class="scr result" data-for="result">
+  <div class="card">
+    <p class="r-name" id="rName"></p>
+    <p class="r-dist" id="rDist"></p>
+    <p class="r-line" id="rLine"></p>
+    <canvas id="rCar" width="600" height="330"></canvas>
+    <p class="r-stat" id="rStat"></p>
+    <p class="r-vs" id="rVs"></p>
+    <div class="r-new" id="rNew"></div>
+    <button class="btn main" id="again" type="button" data-t>고쳐 그리기</button>
+    <div class="two">
+      <button class="btn" id="share" type="button" data-t>친구에게 도전장</button>
+      <button class="btn" id="save" type="button" data-t>이미지 저장</button>
+    </div>
+    <div class="row links">
+      <button type="button" id="fresh" data-t>새로 그리기</button>
+      <button type="button" id="rHome" data-t>처음으로</button>
+      <a href="/" data-t>다른 게임</a>
+    </div>
+  </div>
+</section>
+
+<dialog id="dex">
+  <div class="row"><h2 data-t>면허증</h2><button class="pill" id="dexClose" type="button" data-t>닫기</button></div>
+  <ul id="dexList"></ul>
+</dialog>
+
+<script src="../lang.js?v=abaa04e3"></script>
+<script src="en.js?v=c23ae37a"></script>
+<script src="planck.min.js?v=c09eb640"></script>
+<script src="sim.js?v=89249fa3"></script>
+<script src="art.js?v=3dbe1c44"></script>
+<script src="game.js?v=62193b15"></script>
+</body>
+</html>

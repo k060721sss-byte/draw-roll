@@ -1,0 +1,21 @@
+// 영어 사전. 열쇠는 한국어 원문 그대로 (원문을 고치면 여기도 고칠 것)
+Object.assign(window.EN, {
+  "5분만": "5bunman", "← 5분만": "← 5bunman", "그린 대로 굴러감": "Rolls As Drawn", "그린 대로": "Rolls", "굴러감": "As Drawn",
+  "바퀴는 네모여도 된다.": "Wheels can be square.", "친구가 도전장을 보냈다.": "A friend has challenged you.",
+  "그리기": "Draw", "이기러 가기": "Go beat it", "오늘의 길": "Today's road", "오늘의 길 {d}": "Today's road {d}", "면허증": "Licenses", "닫기": "Close",
+  "← 처음": "← Back", "집까지 500m": "500m to home", "몸통": "Body", "바퀴": "Wheel", "한 줄 취소": "Undo", "다 지우기": "Clear", "굴리기": "Roll", "잉크": "Ink",
+  "운전자를 태울 몸통을 그리세요": "Draw a body to carry the driver", "이제 바퀴를 누르고 바퀴를 그리세요": "Now tap Wheel and draw some wheels", "바퀴는 아무 모양이나 됩니다": "Wheels can be any shape",
+  "잉크를 다 썼습니다": "Out of ink", "다 그렸으면 굴리세요": "Done? Roll it", "바퀴는 여섯 개까지입니다": "Six wheels is the limit",
+  "상대: 친구가 그린 것": "Racing: your friend's drawing", "빼기": "Remove", "상대: 내 최고 기록 ({m})": "Racing: your best ({m})",
+  "그만": "Stop", "발로 차기": "Kick", "안 가면 발로 차세요": "Stuck? Kick it", "운전자가 떨어졌습니다": "The driver fell off", "최고": "Best",
+  "동네 골목": "Back Alley", "과속방지턱 단지": "Speed Bump Estate", "오르막": "Uphill", "굴다리": "Low Tunnel", "계단": "Stairs", "빙판": "Ice", "상자 골목": "Box Alley", "구덩이": "Potholes", "흔들다리": "Wobbly Bridge", "마지막 산": "The Last Hill",
+  "동네를 못 벗어났습니다.": "Never made it out of the neighborhood.", "과속도 안 했는데 방지턱에 졌습니다.": "Wasn't even speeding. Lost to a speed bump.", "오르막은 그림보다 가팔랐습니다.": "The hill was steeper than the drawing.",
+  "높이 제한 표지판은 장식이 아니었습니다.": "The height limit was not decoration.", "계단은 원래 걸어가는 곳입니다.": "Stairs are for walking, actually.", "움직이긴 했는데 앞으로는 아니었습니다.": "It moved. Just not forward.",
+  "택배 상자에 막혔습니다. 남의 것입니다.": "Blocked by parcels. Someone else's.", "구덩이가 마음에 드셨나 봅니다.": "You seem to like that pothole.", "다리는 멀쩡했습니다. 차가 문제였습니다.": "The bridge was fine. It was the car.", "집이 보이는 곳에서 멈췄습니다.": "Stopped within sight of home.",
+  "차는 집에 왔습니다. 사람은 아직입니다.": "The car got home. The driver has not.", "진짜로 집에 왔습니다. 그 그림으로.": "You really got home. In that drawing.", "출발이라고 하기엔 애매합니다.": "Hard to call that a start.", "운전자는 {m}m 지점에 두고 왔습니다.": "You left the driver at {m}m.",
+  "아무것도 안 그린 차": "Car with nothing drawn", "바퀴 없는 차": "Car without wheels", "각진 외발차": "Angular unicycle", "외발차": "Unicycle", "지네차": "Centipede car", "네모 바퀴차": "Square-wheeler", "짝짝이 바퀴차": "Mismatched car", "의외로 멀쩡한 차": "Surprisingly normal car", "바퀴 욕심 많은 차": "Car with too many wheels",
+  "{s}초": "{s}s", "집까지 {s}초": "home in {s}s", "내 최고 기록": "Your new best", "내 최고 기록은 {m}": "Your best is {m}", "친구 차가 아직 달리는 중…": "Your friend's car is still going…", "친구는 {m}. 이겼습니다.": "Friend: {m}. You win.", "친구는 {m}. 졌습니다.": "Friend: {m}. You lose.", "새 면허증: {n}": "New license: {n}",
+  "고쳐 그리기": "Fix the drawing", "친구에게 도전장": "Challenge a friend", "이미지 저장": "Save image", "새로 그리기": "Start over", "처음으로": "Title", "다른 게임": "Other games", "주소 복사됨": "Link copied", "저장됨": "Saved", "이 주소를 복사하세요": "Copy this link", "도전장이 구겨져서 못 읽었습니다.": "That challenge link is too crumpled to read.",
+  "내가 그린 {n}로 집까지 {s}초. 이겨 보세요.": "{n}, drawn by me: home in {s}s. Beat it.", "내가 그린 {n}로 {m}m 갔습니다. 이겨 보세요.": "{n}, drawn by me: {m}m. Beat it.",
+  "출발 못 함": "Non-Starter", "3m도 못 가기": "Fail to reach 3m", "썰매 면허": "Sled License", "바퀴 없이 10m": "10m with no wheels", "외발 면허": "Unicycle License", "바퀴 하나로 100m": "100m on one wheel", "네모 면허": "Square License", "각진 바퀴로만 150m": "150m on angular wheels only", "지네 면허": "Centipede License", "바퀴 다섯 개 이상으로 200m": "200m on five or more wheels", "절약 면허": "Thrift License", "잉크 절반도 안 쓰고 200m": "200m using under half the ink", "대리운전": "Driverless", "운전자를 흘리고 100m 더 가기": "Go 100m further after losing the driver", "뒤집힌 면허": "Upside-Down License", "뒤집힌 채 10초 버티고 100m 넘기": "Spend 10s upside down and pass 100m", "귀가 면허": "Homecoming License", "집에 도착": "Get home", "무사고 면허": "Clean Record", "운전자를 태운 채 집에 도착": "Get home with the driver still on", "발 안 쓰는 면허": "No-Kick License", "발로 안 차고 집에 도착": "Get home without kicking", "칼퇴 면허": "Express License", "60초 안에 집에 도착": "Get home in under 60 seconds", "오늘의 면허": "Daily License", "오늘의 길로 집에 도착": "Get home on today's road", "도장 깨기": "Challenger", "친구 도전장을 받고 이기기": "Beat a friend's challenge",
+});

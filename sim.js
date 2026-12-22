@@ -1,0 +1,345 @@
+// 그린 대로 굴러감: 물리. 화면과 상관없는 계산만 있다 (node에서도 돌아간다 → tools/tune.js).
+// 같은 그림 + 같은 길 + 같은 발차기 시점 = 같은 결과. 그래서 기록은 "그림 코드"만 저장하면 다시 재생된다.
+(function (root, factory) {
+  if (typeof module === "object") module.exports = factory(require("./planck.min.js"));
+  else root.Sim = factory(root.planck);
+})(typeof self !== "undefined" ? self : this, function (pl) {
+  const V = (x, y) => new pl.Vec2(x, y);
+
+  // ── 난이도 숫자는 전부 여기 ──
+  const C = {
+    U: 0.024,            // 그림 좌표 1칸(1바이트) = 0.024m
+    PAD_W: 6, PAD_H: 5,  // 그리는 칸 크기 (m)
+    INK: 30,             // 선 길이 합계 (m)
+    MAX_WHEELS: 6, MAX_STROKES: 40,
+    PEN: 0.09,           // 선 두께 반 (m)
+    DT: 1 / 60, GRAV: -11,
+    SPEED: 8.5,          // 바퀴 회전 속도 (rad/s)
+    TORQUE: 34,          // 엔진 힘 합계 (바퀴 수로 나눠 가진다)
+    KICKS: 3,
+    RIDER_HOLD: 95,      // 이 힘을 넘으면 운전자가 떨어진다
+    STUCK: 300,          // 이만큼(스텝) 앞으로 못 가면 끝
+    MAX_STEPS: 60 * 240,
+    ZONE: 50, GOAL: 500,
+  };
+  const BIT = { land: 1, car: 2, rider: 4, thing: 8 };
+
+  // ── 길 ──
+  function rng(a) {
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const smooth = (t) => t * t * (3 - 2 * t);
+  // 구간 하나 = (r, add, thing, d). add(x, y)는 구간 안 좌표 (x 0~50), d는 험한 정도 (집에 가까울수록 0.25 → 1)
+  // 구간마다 유리한 차가 다르다: 턱·계단·구덩이는 큰 바퀴, 굴다리는 낮은 차, 오르막은 가벼운 차
+  const ZONES = {
+    alley(r, add) { // 동네 골목: 살짝 내리막으로 시작
+      for (let x = 1; x <= 50; x++) add(x, -x * 0.05 + (x > 6 ? Math.sin(x * 0.55) * 0.14 : 0));
+    },
+    bumps(r, add, thing, d) { // 과속방지턱
+      for (let x = 4; x < 47; ) {
+        const h = 0.25 + r() * 0.25 + d * 0.4, w = 1.6 + r() * 0.8;
+        for (let i = 0; i <= 6; i++) add(x + (w * i) / 6, h * Math.sin((Math.PI * i) / 6));
+        x += w + 2.2 + r() * 2.2;
+      }
+      add(50, 0);
+    },
+    climb(r, add, thing, d) { // 오르막
+      const h = 10 + r() * 2 + d * 5;
+      for (let x = 1; x <= 50; x++) add(x, h * smooth(x / 50) + Math.sin(x * 1.1) * 0.08);
+    },
+    stairs(r, add, thing, d) { // 계단: 올라갔다 내려온다
+      const n = 9, h = 0.3 + r() * 0.05 + d * 0.28; let x = 5, y = 0;
+      add(x, 0);
+      for (let i = 0; i < n; i++) { y += h; add(x, y); x += 1.7; add(x, y); }
+      x += 3; add(x, y);
+      for (let i = 0; i < n; i++) { y -= h; add(x, y); x += 1.3; add(x, y); }
+      add(50, 0);
+    },
+    ice(r, add, thing, d) { // 빙판: 내려간 힘으로 올라와야 한다
+      const h = 1.6 + d * 1.6;
+      for (let x = 1; x <= 50; x++) add(x, -h * Math.sin((x / 50) * Math.PI) ** 2 - h * 0.35 * Math.sin((x / 50) * Math.PI * 4) - x * 0.01);
+    },
+    tunnel(r, add, thing, d) { // 굴다리: 바닥은 자갈, 천장은 낮다
+      let x = 1.5;
+      while (x < 48) { add(x, r() * (0.3 + d * 0.25)); x += 0.6 + r() * 0.75; }
+      add(50, 0);
+      thing({ t: "roof", x: 12, y: 3.05 - d * 0.25, w: 12 }); thing({ t: "roof", x: 32, y: 2.9 - d * 0.25, w: 10 });
+    },
+    walls(r, add, thing, d) { // 누가 쌓아 둔 상자
+      add(50, 0);
+      [12, 25, 38].forEach((x, k) => {
+        for (let i = 0; i < 3 + k; i++) thing({ t: "box", x: x + (r() - 0.5) * 0.15, y: 0.42 + i * 0.82, s: 0.4 });
+      });
+    },
+    pits(r, add, thing, d) { // 구덩이: 바퀴가 작으면 빠지고, 차가 짧으면 통째로 들어간다
+      let x = 6;
+      while (x < 43) {
+        const w = 2 + r() * 1.2 + d * 1, h = 0.6 + r() * 0.3 + d * 0.45;
+        add(x, 0); add(x + w * 0.3, -h); add(x + w * 0.7, -h); add(x + w, 0);
+        x += w + 3.6 + r() * 2.5;
+      }
+      add(50, 0);
+    },
+    bridge(r, add, thing) { // 흔들다리
+      add(16, 0); add(16.2, -4.5); add(33.8, -4.5); add(34, 0); add(50, 0);
+      thing({ t: "bridge", x: 16, y: 0, w: 18, n: 18 });
+    },
+    mountain(r, add, thing, d) { // 마지막 산
+      for (let x = 1; x <= 36; x++) add(x, 18.5 * smooth(x / 36) + Math.sin(x * 1.7) * 0.2);
+      for (let x = 37; x <= 50; x++) add(x, 18.5 - 1.6 * smooth((x - 36) / 14));
+    },
+  };
+  const FRICTION = { ice: 0.16 };
+  const ORDER = ["alley", "bumps", "climb", "tunnel", "stairs", "ice", "walls", "pits", "bridge", "mountain"];
+
+  // day = 0: 정해진 길 / 20261222 같은 날짜: 오늘의 길 (구간 순서와 모양이 바뀐다)
+  function makeCourse(day) {
+    const r = rng(day || 5);
+    let order = ORDER.slice();
+    if (day) {
+      const mid = order.slice(1, -1);
+      for (let i = mid.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [mid[i], mid[j]] = [mid[j], mid[i]]; }
+      order = ["alley", ...mid, "mountain"];
+    }
+    const q = (v) => Math.round(v * 1000) / 1000;
+    const zones = [], things = [], pts = [[-30, 9], [-14, 5], [-9, 0.6], [-6, 0], [0, 0]];
+    zones.push({ key: "start", x: -30, pts: pts.slice(), fr: 0.9 });
+    let y0 = 0;
+    order.forEach((key, k) => {
+      const x0 = k * C.ZONE, list = [[x0, y0]];
+      const add = (x, y) => {
+        const p = [q(x0 + x), q(y0 + y)], l = list[list.length - 1];
+        if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) > 0.02) list.push(p);
+      };
+      ZONES[key](r, add, (t) => things.push({ ...t, x: q(x0 + t.x), y: q(y0 + t.y) }), 0.25 + k / 12);
+      zones.push({ key, x: x0, pts: list, fr: FRICTION[key] || 0.9 });
+      y0 = list[list.length - 1][1];
+      pts.push(...list.slice(1));
+    });
+    const end = [[C.GOAL + 30, y0], [C.GOAL + 34, y0 + 12]];
+    zones.push({ key: "home", x: C.GOAL, pts: [[C.GOAL, y0], ...end], fr: 0.9 });
+    pts.push(...end);
+    return { day: day || 0, order, zones, things, pts, homeY: y0 };
+  }
+  function heightAt(course, x) {
+    const p = course.pts; let a = 0, b = p.length - 1;
+    while (b - a > 1) { const m = (a + b) >> 1; if (p[m][0] <= x) a = m; else b = m; }
+    const d = p[b][0] - p[a][0];
+    return d < 1e-6 ? p[b][1] : p[a][1] + ((p[b][1] - p[a][1]) * (x - p[a][0])) / d;
+  }
+
+  // ── 그림 ──
+  // car = { rider: [bx, by], strokes: [{ w: 바퀴인가, p: [bx, by, bx, by, ...] }] }  좌표는 0~255 정수, y는 위쪽이 +
+  const strokeLen = (p) => { let s = 0; for (let i = 2; i < p.length; i += 2) s += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); return s * C.U; };
+  const inkUsed = (car) => car.strokes.reduce((s, k) => s + strokeLen(k.p), 0);
+
+  // 손으로 그린 점들을 적은 점으로 줄인다 (Ramer–Douglas–Peucker)
+  function simplify(pts, eps) {
+    if (pts.length < 3) return pts.slice();
+    const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+    const st = [[0, pts.length - 1]];
+    while (st.length) {
+      const [a, b] = st.pop(), [ax, ay] = pts[a], dx = pts[b][0] - ax, dy = pts[b][1] - ay, L = dx * dx + dy * dy;
+      let m = 0, mi = -1;
+      for (let i = a + 1; i < b; i++) {
+        const px = pts[i][0] - ax, py = pts[i][1] - ay;
+        const t = L ? Math.max(0, Math.min(1, (px * dx + py * dy) / L)) : 0;
+        const d = Math.hypot(px - t * dx, py - t * dy);
+        if (d > m) { m = d; mi = i; }
+      }
+      if (m > eps) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
+    }
+    return pts.filter((_, i) => keep[i]);
+  }
+  // 화면에서 받은 선(m 단위 [x,y] 목록)을 저장용 정수 점으로. 바퀴는 끝이 가까우면 이어 붙인다
+  function toStroke(raw, wheel) {
+    let pts = simplify(raw, wheel ? 0.02 : 0.03);
+    if (wheel && pts.length > 3) {
+      const a = pts[0], b = pts[pts.length - 1];
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) < Math.max(0.5, strokeLenM(pts) * 0.22)) pts.push(a.slice());
+    }
+    const p = [];
+    for (const [x, y] of pts) {
+      const bx = Math.max(0, Math.min(250, Math.round(x / C.U))), by = Math.max(0, Math.min(208, Math.round(y / C.U)));
+      const n = p.length;
+      if (!n || p[n - 2] !== bx || p[n - 1] !== by) p.push(bx, by);
+    }
+    if (p.length === 2) p.push(p[0] + (p[0] < 250 ? 1 : -1), p[1]);
+    return { w: !!wheel, p };
+  }
+  const strokeLenM = (pts) => pts.reduce((s, q, i) => (i ? s + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0);
+
+  // 바퀴 축 = 선 길이로 잰 무게중심
+  function center(p) {
+    let sx = 0, sy = 0, L = 0;
+    for (let i = 2; i < p.length; i += 2) {
+      const l = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+      sx += ((p[i] + p[i - 2]) / 2) * l; sy += ((p[i + 1] + p[i - 1]) / 2) * l; L += l;
+    }
+    return L ? [(sx / L) * C.U, (sy / L) * C.U] : [p[0] * C.U, p[1] * C.U];
+  }
+  // 1에 가까울수록 동그라미
+  function roundness(p) {
+    const [cx, cy] = center(p); let lo = 1e9, hi = 0;
+    for (let i = 2; i < p.length; i += 2) for (let t = 0; t < 1; t += 0.25) {
+      const x = (p[i - 2] + (p[i] - p[i - 2]) * t) * C.U - cx, y = (p[i - 1] + (p[i + 1] - p[i - 1]) * t) * C.U - cy, d = Math.hypot(x, y);
+      lo = Math.min(lo, d); hi = Math.max(hi, d);
+    }
+    return hi ? lo / hi : 1;
+  }
+  const closed = (p) => p.length > 6 && p[0] === p[p.length - 2] && p[1] === p[p.length - 1];
+
+  // 둥근 마개가 필요한 점: 선의 끝, 또는 확 꺾인 곳 (완만한 곡선까지 다 달면 폰에서 느려진다)
+  function corner(p, i) {
+    const c = closed(p), n = p.length;
+    if (c && i === n - 2) return false;
+    if (!c && (i === 0 || i === n - 2)) return true;
+    const a = i === 0 ? n - 4 : i - 2, ux = p[i] - p[a], uy = p[i + 1] - p[a + 1], vx = p[i + 2] - p[i], vy = p[i + 3] - p[i + 1];
+    return ux * vx + uy * vy < 0.75 * Math.hypot(ux, uy) * Math.hypot(vx, vy);
+  }
+
+  // ── 저장 코드 (주소에 넣는 짧은 글자) ──
+  function encode(car, day, kicks) {
+    const b = [2, (day >>> 24) & 255, (day >>> 16) & 255, (day >>> 8) & 255, day & 255, car.rider[0], car.rider[1], (kicks || []).length];
+    for (const k of kicks || []) b.push(k >> 8, k & 255);
+    b.push(car.strokes.length);
+    for (const s of car.strokes) { const n = s.p.length / 2; b.push((s.w ? 128 : 0) | (n >> 8), n & 255, ...s.p); }
+    return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decode(code) { // 잘못된 코드면 null
+    try {
+      if (!/^[\w-]{8,6000}$/.test(code)) return null;
+      const b = [...atob(code.replace(/-/g, "+").replace(/_/g, "/"))].map((c) => c.charCodeAt(0));
+      let i = 0; const u8 = () => { if (i >= b.length) throw 0; return b[i++]; };
+      const ver = u8(); if (ver !== 1 && ver !== 2) return null; // 1 = 길이 쉬웠던 때의 코드. 그림은 그대로 읽는다
+      const day = ((u8() << 24) | (u8() << 16) | (u8() << 8) | u8()) >>> 0;
+      if (day && (day < 20200101 || day > 20991231)) return null;
+      const car = { rider: [Math.min(250, u8()), Math.min(208, u8())], strokes: [] };
+      const kn = u8(), kicks = []; if (kn > C.KICKS) return null;
+      for (let k = 0; k < kn; k++) kicks.push((u8() << 8) | u8());
+      const n = u8(); if (n > C.MAX_STROKES) return null;
+      for (let k = 0; k < n; k++) {
+        const h = u8(), len = ((h & 127) << 8) | u8(), p = []; if (len < 2) return null;
+        for (let j = 0; j < len; j++) p.push(Math.min(250, u8()), Math.min(208, u8()));
+        car.strokes.push({ w: h > 127, p });
+      }
+      if (car.strokes.filter((s) => s.w).length > C.MAX_WHEELS || inkUsed(car) > C.INK + 6) return null;
+      return { car, day, kicks };
+    } catch (e) { return null; }
+  }
+
+  // ── 달리기 ──
+  class Run {
+    constructor(car, course, script) {
+      this.car = car; this.course = course; this.script = script || null;
+      this.n = 0; this.kicks = []; this.maxX = 0; this.mark = 0; this.markN = 0;
+      this.done = false; this.finished = false; this.riderOn = true; this.riderX = null; this.flipN = 0; this.airN = 0;
+      this.events = []; // 화면이 읽고 비운다: {t:"hit",v,x,y} {t:"lost"} {t:"kick"}
+      const w = (this.world = new pl.World({ gravity: V(0, C.GRAV) }));
+      const land = w.createBody();
+      course.zones.forEach((z, i) => {
+        const ch = new pl.Chain(z.pts.map((p) => V(p[0], p[1])));
+        const a = course.zones[i - 1], b = course.zones[i + 1];
+        if (a) { const p = a.pts[a.pts.length - 2]; ch.setPrevVertex(V(p[0], p[1])); }
+        if (b) ch.setNextVertex(V(b.pts[1][0], b.pts[1][1]));
+        land.createFixture(ch, { friction: z.fr, filterCategoryBits: BIT.land });
+      });
+      this.things = [];
+      for (const t of course.things) {
+        if (t.t === "roof") {
+          const b = w.createBody(V(t.x + t.w / 2, t.y + 0.6));
+          b.createFixture(new pl.Box(t.w / 2, 0.6), { friction: 0.2, filterCategoryBits: BIT.land }); this.things.push({ b, t: "roof", s: t.w / 2 });
+        } else if (t.t === "box") {
+          const b = w.createDynamicBody(V(t.x, t.y));
+          b.createFixture(new pl.Box(t.s, t.s), { density: 0.9, friction: 0.5, filterCategoryBits: BIT.thing });
+          b.setAwake(false); this.things.push({ b, t: "box", s: t.s });
+        } else {
+          const pw = t.w / t.n; let prev = land;
+          for (let i = 0; i <= t.n; i++) {
+            const at = V(t.x + pw * i, t.y - 0.08);
+            const cur = i === t.n ? land : w.createDynamicBody({ position: V(t.x + pw * (i + 0.5), t.y - 0.08), angularDamping: 1 });
+            if (i < t.n) { cur.createFixture(new pl.Box(pw / 2 + 0.03, 0.08), { density: 5, friction: 0.9, filterCategoryBits: BIT.land, filterMaskBits: BIT.car | BIT.rider | BIT.thing }); this.things.push({ b: cur, t: "plank", s: pw / 2 }); }
+            w.createJoint(new pl.RevoluteJoint({}, prev, cur, at)); prev = cur;
+          }
+        }
+      }
+      // 그림 → 몸. 가장 낮은 점이 땅 바로 위에 오게 놓는다
+      let low = car.rider[1] * C.U - 0.45;
+      for (const s of car.strokes) for (let i = 1; i < s.p.length; i += 2) low = Math.min(low, s.p[i] * C.U - C.PEN);
+      const ox = (this.ox = -C.PAD_W / 2), oy = (this.oy = 0.12 - low);
+      const rx = car.rider[0] * C.U, ry = car.rider[1] * C.U;
+      const carFix = { friction: 0.45, restitution: 0.08, density: 1, filterCategoryBits: BIT.car, filterMaskBits: BIT.land | BIT.thing | BIT.rider };
+      const whFix = { friction: 1.5, restitution: 0.1, density: 0.9, filterCategoryBits: BIT.car, filterMaskBits: BIT.land | BIT.thing };
+      const line = (body, p, cx, cy, fix) => {
+        for (let i = 0; i < p.length; i += 2) {
+          const x = p[i] * C.U - cx, y = p[i + 1] * C.U - cy;
+          if (corner(p, i)) body.createFixture(new pl.Circle(V(x, y), C.PEN), { ...fix, density: 0.001 });
+          if (!i) continue;
+          const x0 = p[i - 2] * C.U - cx, y0 = p[i - 1] * C.U - cy, l = Math.hypot(x - x0, y - y0);
+          body.createFixture(new pl.Box(l / 2, C.PEN, V((x + x0) / 2, (y + y0) / 2), Math.atan2(y - y0, x - x0)), fix);
+        }
+      };
+      const B = (this.body = w.createDynamicBody({ position: V(ox + rx, oy + ry), angularDamping: 0.6 }));
+      B.createFixture(new pl.Circle(V(0, -0.38), 0.1), { ...carFix, density: 12 }); // 운전석. 몸통을 안 그려도 이건 있다
+      this.wheels = [];
+      const wh = car.strokes.filter((s) => s.w);
+      for (const s of car.strokes) {
+        if (!s.w) { line(B, s.p, rx, ry, carFix); continue; }
+        const [cx, cy] = center(s.p), W = w.createDynamicBody({ position: V(ox + cx, oy + cy) });
+        line(W, s.p, cx, cy, whFix);
+        w.createJoint(new pl.RevoluteJoint({ enableMotor: true, motorSpeed: -C.SPEED, maxMotorTorque: C.TORQUE / wh.length }, B, W, W.getPosition()));
+        this.wheels.push({ b: W, cx, cy, s });
+      }
+      const R = (this.rider = w.createDynamicBody({ position: V(ox + rx, oy + ry), angularDamping: 1.2 }));
+      R.createFixture(new pl.Circle(V(0, 0.1), 0.3), { density: 0.9, friction: 0.7, restitution: 0.35, filterCategoryBits: BIT.rider, filterMaskBits: BIT.land | BIT.thing | BIT.car });
+      R.createFixture(new pl.Circle(V(0, -0.18), 0.24), { density: 0.9, friction: 0.7, restitution: 0.35, filterCategoryBits: BIT.rider, filterMaskBits: BIT.land | BIT.thing | BIT.car });
+      this.seat = w.createJoint(new pl.WeldJoint({}, B, R, B.getPosition()));
+      const mine = new Set([B, R, ...this.wheels.map((k) => k.b)]);
+      this.touch = 0;
+      w.on("post-solve", (c, imp) => {
+        const a = c.getFixtureA().getBody(), b = c.getFixtureB().getBody();
+        if (!mine.has(a) && !mine.has(b)) return;
+        this.touch = this.n;
+        const v = imp.normalImpulses[0];
+        if (v > 5 && this.events.length < 8) { const p = (mine.has(a) ? a : b).getPosition(); this.events.push({ t: "hit", v, x: p.x, y: p.y - 0.5 }); }
+      });
+    }
+    get x() { return this.body.getPosition().x; }
+    get time() { return this.n * C.DT; }
+    get kicksLeft() { return C.KICKS - this.kicks.length; }
+    kick() {
+      if (this.done || !this.kicksLeft || (this.kicks.length && this.n - this.kicks[this.kicks.length - 1] < 45)) return false;
+      this.kicks.push(this.n);
+      const all = [this.body, ...this.wheels.map((k) => k.b)]; if (this.riderOn) all.push(this.rider);
+      for (const b of all) { const v = b.getLinearVelocity(); b.setAwake(true); b.setLinearVelocity(V(Math.max(v.x, 0) + 4.5, Math.max(v.y, 0) + 5)); }
+      let a = this.body.getAngle() % (Math.PI * 2); if (a > Math.PI) a -= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2;
+      this.body.setAngularVelocity(Math.max(-5, Math.min(5, -a * 2.2)));
+      this.seatFree = this.n + 6; this.markN = this.n; this.events.push({ t: "kick" });
+      return true;
+    }
+    step() {
+      if (this.script && this.script.includes(this.n)) this.kick();
+      this.world.step(C.DT, 8, 4); this.n++;
+      if (this.riderOn && this.n > (this.seatFree || 20)) {
+        if (this.seat.getReactionForce(60).length() > C.RIDER_HOLD) {
+          this.world.destroyJoint(this.seat); this.riderOn = false; this.riderX = this.rider.getPosition().x;
+          this.events.push({ t: "lost" });
+        }
+      }
+      if (this.done) return;
+      const x = this.x; if (x > this.maxX) this.maxX = x;
+      if (this.body.getWorldVector(V(0, 1)).y < -0.3) this.flipN++;
+      if (this.maxX > this.mark + 0.4) { this.mark = this.maxX; this.markN = this.n; }
+      if (x >= C.GOAL) { this.maxX = C.GOAL; this.finished = true; this.done = true; }
+      else if (this.n - this.markN > C.STUCK || this.n > C.MAX_STEPS) this.done = true;
+    }
+    get stuck() { return this.done ? 1 : (this.n - this.markN) / C.STUCK; }
+  }
+
+  return { C, ORDER, makeCourse, heightAt, Run, encode, decode, simplify, toStroke, strokeLen, inkUsed, center, roundness, closed };
+});

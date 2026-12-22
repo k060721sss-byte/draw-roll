@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8">
+<!-- 그린 대로 굴러감 배너 1500x650. 뒤에 ?lang=en 을 붙이면 영어판. 브라우저로 열어 그대로 캡처 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Jua&display=swap">
+<style>
+body{margin:0;width:1500px;height:650px;position:relative;overflow:hidden}canvas{position:absolute;inset:0}
+h1{position:absolute;left:62px;top:120px;margin:0;font:400 156px/1 "Bagel Fat One";color:#fff;-webkit-text-stroke:30px #1d1b22;paint-order:stroke fill;filter:drop-shadow(0 11px 0 #1d1b22);transform:rotate(-4deg);white-space:nowrap}
+p{position:absolute;left:110px;top:482px;margin:0;font:400 46px/1 Jua;background:#ffe066;border:7px solid #1d1b22;border-radius:18px;padding:18px 28px;box-shadow:6px 9px 0 #1d1b22;transform:rotate(-3deg);color:#1d1b22}
+</style>
+<canvas id="c" width="1500" height="650"></canvas><h1 id="h"></h1><p id="p"></p>
+<script src="../planck.min.js"></script><script src="../sim.js"></script><script src="../art.js"></script>
+<script>
+const en=/lang=en/.test(location.search);h.innerHTML=en?"Rolls<br>As Drawn":"그린 대로<br>굴러감";p.textContent=en?"Wheels can be square":"바퀴는 네모여도 된다";
+if(en)h.style.fontSize="128px",h.style.top="150px";
+const U=Sim.C.U,k=(w,a)=>Sim.toStroke(a,w),sq=(x,y,r,a)=>[0,1,2,3,4].map(i=>[x+r*Math.cos(a+i*Math.PI/2),y+r*Math.sin(a+i*Math.PI/2)]);
+const car={rider:[Math.round(2.7/U),Math.round(3.28/U)],strokes:[k(0,[[.7,1.5],[5.2,1.45],[5.4,2.3],[3.8,2.45],[3.55,2.8],[1.6,2.8],[1.35,2.4],[.65,2.35],[.7,1.5]]),k(1,sq(1.5,1.15,.98,.95)),k(1,sq(4.5,1.15,.98,.5))]};
+const g=c.getContext("2d"),X=1080,Y=560;g.fillStyle="#8fd6ff";g.fillRect(0,0,1500,650);
+g.fillStyle="rgba(255,255,255,.22)";for(let i=0;i<18;i++){const a=i*Math.PI/9;g.beginPath();g.moveTo(X,330);g.lineTo(X+1500*Math.cos(a),330+1500*Math.sin(a));g.lineTo(X+1500*Math.cos(a+.17),330+1500*Math.sin(a+.17));g.fill()}
+const gr=x=>610-(x-300)*.105;g.beginPath();g.moveTo(-20,650);g.lineTo(-20,gr(-20));g.lineTo(1520,gr(1520));g.lineTo(1520,700);g.fillStyle="#74cc78";g.fill();g.strokeStyle="#1d1b22";g.lineWidth=14;g.stroke();
+g.save();g.translate(X-372,gr(X-372)-14);g.rotate(-.105);g.scale(128,-128);Art.drawStill(g,Art.skin(car));g.restore();
+g.strokeStyle="#1d1b22";g.lineWidth=11;g.lineCap="round";if(!en)for(const [a,b,d] of [[640,300,60],[610,360,80],[650,420,50]]){g.beginPath();g.moveTo(a,b);g.lineTo(a+d,b-6);g.stroke()}
+</script>
