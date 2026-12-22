@@ -17,7 +17,7 @@
     SPEED: 8.5,          // 바퀴 회전 속도 (rad/s)
     TORQUE: 34,          // 엔진 힘 합계 (바퀴 수로 나눠 가진다)
     KICKS: 3,
-    RIDER_HOLD: 95,      // 이 힘을 넘으면 운전자가 떨어진다
+    RIDER_HOLD: 300,     // 이 힘을 넘으면 운전자가 떨어지고 거기서 끝난다
     STUCK: 300,          // 이만큼(스텝) 앞으로 못 가면 끝
     MAX_STEPS: 60 * 240,
     ZONE: 50, GOAL: 500,
@@ -68,7 +68,7 @@
       let x = 1.5;
       while (x < 48) { add(x, r() * (0.3 + d * 0.25)); x += 0.6 + r() * 0.75; }
       add(50, 0);
-      thing({ t: "roof", x: 12, y: 3.05 - d * 0.25, w: 12 }); thing({ t: "roof", x: 32, y: 2.9 - d * 0.25, w: 10 });
+      thing({ t: "roof", x: 12, y: 3.85 - d * 0.25, w: 12 }); thing({ t: "roof", x: 32, y: 3.7 - d * 0.25, w: 10 });
     },
     walls(r, add, thing, d) { // 누가 쌓아 둔 상자
       add(50, 0);
@@ -79,7 +79,7 @@
     pits(r, add, thing, d) { // 구덩이: 바퀴가 작으면 빠지고, 차가 짧으면 통째로 들어간다
       let x = 6;
       while (x < 43) {
-        const w = 2 + r() * 1.2 + d * 1, h = 0.6 + r() * 0.3 + d * 0.45;
+        const w = 2 + r() * 1.2 + d * 1, h = 0.48 + r() * 0.24 + d * 0.36;
         add(x, 0); add(x + w * 0.3, -h); add(x + w * 0.7, -h); add(x + w, 0);
         x += w + 3.6 + r() * 2.5;
       }
@@ -205,7 +205,7 @@
 
   // ── 저장 코드 (주소에 넣는 짧은 글자) ──
   function encode(car, day, kicks) {
-    const b = [2, (day >>> 24) & 255, (day >>> 16) & 255, (day >>> 8) & 255, day & 255, car.rider[0], car.rider[1], (kicks || []).length];
+    const b = [3, (day >>> 24) & 255, (day >>> 16) & 255, (day >>> 8) & 255, day & 255, car.rider[0], car.rider[1], (kicks || []).length];
     for (const k of kicks || []) b.push(k >> 8, k & 255);
     b.push(car.strokes.length);
     for (const s of car.strokes) { const n = s.p.length / 2; b.push((s.w ? 128 : 0) | (n >> 8), n & 255, ...s.p); }
@@ -216,7 +216,7 @@
       if (!/^[\w-]{8,6000}$/.test(code)) return null;
       const b = [...atob(code.replace(/-/g, "+").replace(/_/g, "/"))].map((c) => c.charCodeAt(0));
       let i = 0; const u8 = () => { if (i >= b.length) throw 0; return b[i++]; };
-      const ver = u8(); if (ver !== 1 && ver !== 2) return null; // 1 = 길이 쉬웠던 때의 코드. 그림은 그대로 읽는다
+      const ver = u8(); if (ver < 1 || ver > 3) return null; // 1·2 = 예전 규칙 때의 코드. 그림은 그대로 읽고 지금 규칙으로 굴린다
       const day = ((u8() << 24) | (u8() << 16) | (u8() << 8) | u8()) >>> 0;
       if (day && (day < 20200101 || day > 20991231)) return null;
       const car = { rider: [Math.min(250, u8()), Math.min(208, u8())], strokes: [] };
@@ -256,7 +256,7 @@
           b.createFixture(new pl.Box(t.w / 2, 0.6), { friction: 0.2, filterCategoryBits: BIT.land }); this.things.push({ b, t: "roof", s: t.w / 2 });
         } else if (t.t === "box") {
           const b = w.createDynamicBody(V(t.x, t.y));
-          b.createFixture(new pl.Box(t.s, t.s), { density: 0.9, friction: 0.5, filterCategoryBits: BIT.thing });
+          b.createFixture(new pl.Box(t.s, t.s), { density: 0.4, friction: 0.5, filterCategoryBits: BIT.thing });
           b.setAwake(false); this.things.push({ b, t: "box", s: t.s });
         } else {
           const pw = t.w / t.n; let prev = land;
@@ -325,10 +325,11 @@
     step() {
       if (this.script && this.script.includes(this.n)) this.kick();
       this.world.step(C.DT, 8, 4); this.n++;
-      if (this.riderOn && this.n > (this.seatFree || 20)) {
+      if (!this.done && this.riderOn && this.n > (this.seatFree || 20)) {
         if (this.seat.getReactionForce(60).length() > C.RIDER_HOLD) {
           this.world.destroyJoint(this.seat); this.riderOn = false; this.riderX = this.rider.getPosition().x;
           this.events.push({ t: "lost" });
+          this.maxX = Math.max(this.maxX, this.x); this.done = true;
         }
       }
       if (this.done) return;

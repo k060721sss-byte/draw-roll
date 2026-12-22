@@ -18,10 +18,10 @@
     ["네모 면허", "각진 바퀴로만 150m", (r, i) => i.wheels && i.angular && r.maxX >= 150],
     ["지네 면허", "바퀴 다섯 개 이상으로 200m", (r, i) => i.wheels >= 5 && r.maxX >= 200],
     ["절약 면허", "잉크 절반도 안 쓰고 200m", (r, i) => i.ink < C.INK / 2 && r.maxX >= 200],
-    ["대리운전", "운전자를 흘리고 100m 더 가기", (r) => !r.riderOn && r.maxX - r.riderX >= 100],
+    ["중도 하차", "150m 넘게 가서 운전자 떨어뜨리기", (r) => !r.riderOn && r.maxX >= 150],
     ["뒤집힌 면허", "뒤집힌 채 10초 버티고 100m 넘기", (r) => r.flipN >= 600 && r.maxX >= 100],
     ["귀가 면허", "집에 도착", (r) => r.finished],
-    ["무사고 면허", "운전자를 태운 채 집에 도착", (r) => r.finished && r.riderOn],
+    ["발길질 면허", "발로 세 번 다 차고 집에 도착", (r) => r.finished && !r.kicksLeft],
     ["발 안 쓰는 면허", "발로 안 차고 집에 도착", (r) => r.finished && !r.kicks.length],
     ["칼퇴 면허", "60초 안에 집에 도착", (r) => r.finished && r.time < 60],
     ["오늘의 면허", "오늘의 길로 집에 도착", (r) => r.finished && r.course.day > 0],
@@ -32,7 +32,7 @@
   const KEY = "5bunman.drawroll";
   let store = { best: {}, dex: [], mute: false, car: null };
   try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === "object") store = Object.assign(store, v); } catch (e) {}
-  if (store.v !== 2) { store.v = 2; store.best = {}; } // 길이 험해지기 전 기록은 비교가 안 돼서 지운다
+  if (store.v !== 3) { store.v = 3; store.best = {}; store.dex = store.dex.filter((n) => n !== 6 && n !== 9); } // 규칙이 바뀌기 전 기록은 비교가 안 돼서 지운다. 6·9번 면허는 조건이 새로 바뀌었다
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
   const today = () => +new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "");
   const better = (a, b) => !b || (a.time && b.time ? a.time < b.time : a.time ? true : b.time ? false : a.m > b.m);
@@ -185,7 +185,7 @@
     const isBest = k.m >= 1 && better(k, prev);
     if (isBest) { store.best[day] = { ...k, code }; for (const d of Object.keys(store.best)) if (+d && +d !== day && +d !== today()) delete store.best[d]; }
     store.dex.push(...got); save();
-    last = { i, k, code, got, isBest, prev, name: carName(i), lost: !run.riderOn && run.riderX, x: run.maxX, day, rival: rivalOn() ? ghost : null, vs: null };
+    last = { i, k, code, got, isBest, prev, name: carName(i), lost: !run.riderOn, x: run.maxX, day, rival: rivalOn() ? ghost : null, vs: null };
     gtag("event", "roll_end", { course: day ? "daily" : "fixed", meters: Math.floor(k.m), finished: run.finished ? 1 : 0 });
     if (run.finished) jingle(); show("result"); result(); chase();
   }
@@ -201,9 +201,9 @@
   }
   function line() {
     const l = last;
-    if (l.k.time) return t(l.lost !== false ? "차는 집에 왔습니다. 사람은 아직입니다." : "진짜로 집에 왔습니다. 그 그림으로.");
+    if (l.k.time) return t("진짜로 집에 왔습니다. 그 그림으로.");
     if (l.k.m < 3) return t("출발이라고 하기엔 애매합니다.");
-    if (l.lost !== false && l.x - l.lost > 60) return f("운전자는 {m}m 지점에 두고 왔습니다.", { m: Math.max(0, Math.floor(l.lost)) });
+    if (l.lost) return t("운전자가 먼저 내렸습니다.");
     return t(FAIL[course.order[Math.min(9, Math.floor(l.x / C.ZONE))]]);
   }
   function result() {
@@ -299,7 +299,7 @@
           hud(); const v = run.body.getLinearVelocity().length(); engine(run.done ? 0 : 1 + v);
           if (run.n - run.touch < 3 && v > 3 && Math.random() < 0.3) puff(run.x - 1.2, run.body.getPosition().y - 0.9);
           if (run.stuck > 0.35 && run.kicksLeft && !run.done && !$("toast").classList.contains("on")) toast(t("안 가면 발로 차세요"));
-          if (ending > (run.finished ? 1.3 : 0.5)) finish();
+          if (ending > (run.finished ? 1.3 : run.riderOn ? 0.5 : 0.9)) finish();
         } else if (run.done && ending > 2) demo();
       }
     }
