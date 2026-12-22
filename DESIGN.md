@@ -27,7 +27,8 @@ _2026-12-22 · 주소 `/draw-roll/` · AI 호출 없음, 서버 없음 (전부 �
 | `en.js` | 영어 사전 |
 | `tools/tune.js` | 여러 차를 자동으로 굴려 난이도 확인: `node tools/tune.js [날짜]` |
 | `tools/crowd.js` | 무작위 차 여러 대의 완주율과 막히는 구간: `node tools/crowd.js [날짜]` |
-| `planck.min.js` | 물리 엔진 Planck.js 1.4.2 (MIT) |
+| `dmath.js` | 어느 브라우저에서나 값이 같은 sin·cos 등. 물리 계산은 `Math.sin` 대신 이것을 쓴다 (도전장 결과가 폰마다 달라지지 않게) |
+| `planck.min.js` | 물리 엔진 Planck.js 1.4.2 (MIT). `Math.sin·cos·atan2`만 `DMath`로 바꿨다. 새 버전으로 갈 때 다시 바꿀 것 |
 
 - 도전장 = 주소 뒤 `#c=그림코드`. 그림·길·발차기 시점만 담고, 받은 쪽에서 다시 굴려 같은 결과를 낸다.
 - **`C`나 `ZONES`를 바꾸면 예전 도전장과 최고 기록의 결과도 달라진다.** 크게 바꿀 때는 코드 첫 숫자(버전)와 `store.v`를 올릴 것 (지금 3).

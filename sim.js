@@ -1,7 +1,7 @@
 // 그린 대로 굴러감: 물리. 화면과 상관없는 계산만 있다 (node에서도 돌아간다 → tools/tune.js).
 // 같은 그림 + 같은 길 + 같은 발차기 시점 = 같은 결과. 그래서 기록은 "그림 코드"만 저장하면 다시 재생된다.
 (function (root, factory) {
-  if (typeof module === "object") module.exports = factory(require("./planck.min.js"));
+  if (typeof module === "object") { require("./dmath.js"); module.exports = factory(require("./planck.min.js")); }
   else root.Sim = factory(root.planck);
 })(typeof self !== "undefined" ? self : this, function (pl) {
   const V = (x, y) => new pl.Vec2(x, y);
@@ -33,24 +33,25 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
+  const sq = (t) => t * t;
   const smooth = (t) => t * t * (3 - 2 * t);
   // 구간 하나 = (r, add, thing, d). add(x, y)는 구간 안 좌표 (x 0~50), d는 험한 정도 (집에 가까울수록 0.25 → 1)
   // 구간마다 유리한 차가 다르다: 턱·계단·구덩이는 큰 바퀴, 굴다리는 낮은 차, 오르막은 가벼운 차
   const ZONES = {
     alley(r, add) { // 동네 골목: 살짝 내리막으로 시작
-      for (let x = 1; x <= 50; x++) add(x, -x * 0.05 + (x > 6 ? Math.sin(x * 0.55) * 0.14 : 0));
+      for (let x = 1; x <= 50; x++) add(x, -x * 0.05 + (x > 6 ? DMath.sin(x * 0.55) * 0.14 : 0));
     },
     bumps(r, add, thing, d) { // 과속방지턱
       for (let x = 4; x < 47; ) {
         const h = 0.25 + r() * 0.25 + d * 0.4, w = 1.6 + r() * 0.8;
-        for (let i = 0; i <= 6; i++) add(x + (w * i) / 6, h * Math.sin((Math.PI * i) / 6));
+        for (let i = 0; i <= 6; i++) add(x + (w * i) / 6, h * DMath.sin((Math.PI * i) / 6));
         x += w + 2.2 + r() * 2.2;
       }
       add(50, 0);
     },
     climb(r, add, thing, d) { // 오르막
       const h = 10 + r() * 2 + d * 5;
-      for (let x = 1; x <= 50; x++) add(x, h * smooth(x / 50) + Math.sin(x * 1.1) * 0.08);
+      for (let x = 1; x <= 50; x++) add(x, h * smooth(x / 50) + DMath.sin(x * 1.1) * 0.08);
     },
     stairs(r, add, thing, d) { // 계단: 올라갔다 내려온다
       const n = 9, h = 0.3 + r() * 0.05 + d * 0.28; let x = 5, y = 0;
@@ -62,7 +63,7 @@
     },
     ice(r, add, thing, d) { // 빙판: 내려간 힘으로 올라와야 한다
       const h = 1.6 + d * 1.6;
-      for (let x = 1; x <= 50; x++) add(x, -h * Math.sin((x / 50) * Math.PI) ** 2 - h * 0.35 * Math.sin((x / 50) * Math.PI * 4) - x * 0.01);
+      for (let x = 1; x <= 50; x++) add(x, -h * sq(DMath.sin((x / 50) * Math.PI)) - h * 0.35 * DMath.sin((x / 50) * Math.PI * 4) - x * 0.01);
     },
     tunnel(r, add, thing, d) { // 굴다리: 바닥은 자갈, 천장은 낮다
       let x = 1.5;
@@ -90,7 +91,7 @@
       thing({ t: "bridge", x: 16, y: 0, w: 18, n: 18 });
     },
     mountain(r, add, thing, d) { // 마지막 산
-      for (let x = 1; x <= 36; x++) add(x, 18.5 * smooth(x / 36) + Math.sin(x * 1.7) * 0.2);
+      for (let x = 1; x <= 36; x++) add(x, 18.5 * smooth(x / 36) + DMath.sin(x * 1.7) * 0.2);
       for (let x = 37; x <= 50; x++) add(x, 18.5 - 1.6 * smooth((x - 36) / 14));
     },
   };
@@ -135,7 +136,7 @@
 
   // ── 그림 ──
   // car = { rider: [bx, by], strokes: [{ w: 바퀴인가, p: [bx, by, bx, by, ...] }] }  좌표는 0~255 정수, y는 위쪽이 +
-  const strokeLen = (p) => { let s = 0; for (let i = 2; i < p.length; i += 2) s += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); return s * C.U; };
+  const strokeLen = (p) => { let s = 0; for (let i = 2; i < p.length; i += 2) s += DMath.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); return s * C.U; };
   const inkUsed = (car) => car.strokes.reduce((s, k) => s + strokeLen(k.p), 0);
 
   // 손으로 그린 점들을 적은 점으로 줄인다 (Ramer–Douglas–Peucker)
@@ -149,7 +150,7 @@
       for (let i = a + 1; i < b; i++) {
         const px = pts[i][0] - ax, py = pts[i][1] - ay;
         const t = L ? Math.max(0, Math.min(1, (px * dx + py * dy) / L)) : 0;
-        const d = Math.hypot(px - t * dx, py - t * dy);
+        const d = DMath.hypot(px - t * dx, py - t * dy);
         if (d > m) { m = d; mi = i; }
       }
       if (m > eps) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
@@ -161,7 +162,7 @@
     let pts = simplify(raw, wheel ? 0.02 : 0.03);
     if (wheel && pts.length > 3) {
       const a = pts[0], b = pts[pts.length - 1];
-      if (Math.hypot(a[0] - b[0], a[1] - b[1]) < Math.max(0.5, strokeLenM(pts) * 0.22)) pts.push(a.slice());
+      if (DMath.hypot(a[0] - b[0], a[1] - b[1]) < Math.max(0.5, strokeLenM(pts) * 0.22)) pts.push(a.slice());
     }
     const p = [];
     for (const [x, y] of pts) {
@@ -172,13 +173,13 @@
     if (p.length === 2) p.push(p[0] + (p[0] < 250 ? 1 : -1), p[1]);
     return { w: !!wheel, p };
   }
-  const strokeLenM = (pts) => pts.reduce((s, q, i) => (i ? s + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0);
+  const strokeLenM = (pts) => pts.reduce((s, q, i) => (i ? s + DMath.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0);
 
   // 바퀴 축 = 선 길이로 잰 무게중심
   function center(p) {
     let sx = 0, sy = 0, L = 0;
     for (let i = 2; i < p.length; i += 2) {
-      const l = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+      const l = DMath.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
       sx += ((p[i] + p[i - 2]) / 2) * l; sy += ((p[i + 1] + p[i - 1]) / 2) * l; L += l;
     }
     return L ? [(sx / L) * C.U, (sy / L) * C.U] : [p[0] * C.U, p[1] * C.U];
@@ -187,7 +188,7 @@
   function roundness(p) {
     const [cx, cy] = center(p); let lo = 1e9, hi = 0;
     for (let i = 2; i < p.length; i += 2) for (let t = 0; t < 1; t += 0.25) {
-      const x = (p[i - 2] + (p[i] - p[i - 2]) * t) * C.U - cx, y = (p[i - 1] + (p[i + 1] - p[i - 1]) * t) * C.U - cy, d = Math.hypot(x, y);
+      const x = (p[i - 2] + (p[i] - p[i - 2]) * t) * C.U - cx, y = (p[i - 1] + (p[i + 1] - p[i - 1]) * t) * C.U - cy, d = DMath.hypot(x, y);
       lo = Math.min(lo, d); hi = Math.max(hi, d);
     }
     return hi ? lo / hi : 1;
@@ -200,7 +201,7 @@
     if (c && i === n - 2) return false;
     if (!c && (i === 0 || i === n - 2)) return true;
     const a = i === 0 ? n - 4 : i - 2, ux = p[i] - p[a], uy = p[i + 1] - p[a + 1], vx = p[i + 2] - p[i], vy = p[i + 3] - p[i + 1];
-    return ux * vx + uy * vy < 0.75 * Math.hypot(ux, uy) * Math.hypot(vx, vy);
+    return ux * vx + uy * vy < 0.75 * DMath.hypot(ux, uy) * DMath.hypot(vx, vy);
   }
 
   // ── 저장 코드 (주소에 넣는 짧은 글자) ──
@@ -280,8 +281,8 @@
           const x = p[i] * C.U - cx, y = p[i + 1] * C.U - cy;
           if (corner(p, i)) body.createFixture(new pl.Circle(V(x, y), C.PEN), { ...fix, density: 0.001 });
           if (!i) continue;
-          const x0 = p[i - 2] * C.U - cx, y0 = p[i - 1] * C.U - cy, l = Math.hypot(x - x0, y - y0);
-          body.createFixture(new pl.Box(l / 2, C.PEN, V((x + x0) / 2, (y + y0) / 2), Math.atan2(y - y0, x - x0)), fix);
+          const x0 = p[i - 2] * C.U - cx, y0 = p[i - 1] * C.U - cy, l = DMath.hypot(x - x0, y - y0);
+          body.createFixture(new pl.Box(l / 2, C.PEN, V((x + x0) / 2, (y + y0) / 2), DMath.atan2(y - y0, x - x0)), fix);
         }
       };
       const B = (this.body = w.createDynamicBody({ position: V(ox + rx, oy + ry), angularDamping: 0.6 }));
