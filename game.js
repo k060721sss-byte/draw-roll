@@ -62,6 +62,7 @@
   function show(s) {
     screen = s; document.body.dataset.screen = s;
     if (s !== "run") engine(0);
+    music();
     if (s === "title") demo();
     if (s === "draw") { run = ghost = null; sparks = []; paintDraw(); }
   }
@@ -76,7 +77,7 @@
     $("copy").textContent = t(bad ? "도전장이 구겨져서 못 읽었습니다." : friend ? "친구가 도전장을 보냈다." : "바퀴는 네모여도 된다.");
     $("start").textContent = t(friend ? "이기러 가기" : "그리기");
     $("dexN").textContent = store.dex.length + "/" + DEX.length;
-    $("mute").textContent = store.mute ? "🔇" : "🔊";
+    document.querySelectorAll(".mute").forEach((b) => { b.textContent = store.mute ? "🔇" : "🔊"; });
     if (screen === "draw") paintDraw();
     if (screen === "result") result(true);
   }
@@ -187,7 +188,7 @@
     store.dex.push(...got); save();
     last = { i, k, code, got, isBest, prev, name: carName(i), lost: !run.riderOn, x: run.maxX, day, rival: rivalOn() ? ghost : null, vs: null };
     gtag("event", "roll_end", { course: day ? "daily" : "fixed", meters: Math.floor(k.m), finished: run.finished ? 1 : 0 });
-    if (run.finished) jingle(); show("result"); result(); chase();
+    show("result"); if (run.finished) { jingle(); music(0.9); } result(); chase();
   }
   // 친구 차가 아직 달리는 중이면 뒤에서 끝까지 돌려 승부를 낸다
   function chase() {
@@ -260,7 +261,14 @@
         noise = ac.createBuffer(1, ac.sampleRate * 0.2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
       }
       ac.resume();
+      if (!bgm) { bgm = ac.createGain(); bgm.gain.value = 0; bgm.connect(ac.destination); Bgm.make((a, R) => { const b = ac.createBuffer(1, a.length, R), o = ac.createBufferSource(); b.getChannelData(0).set(a); o.buffer = b; o.loop = true; o.connect(bgm); o.start(); music(); }); }
     } catch (e) { ac = null; }
+  }
+  // 배경 음악 크기: 달릴 때는 엔진 소리가 들리게 조금 작게. duck초 동안은 확 줄인다 (도착 소리가 들리게)
+  let bgm = null;
+  function music(duck) {
+    if (!ac || !bgm) return; const v = store.mute ? 0 : screen === "run" ? 0.75 : 1, T = ac.currentTime; bgm.gain.cancelScheduledValues(T);
+    if (duck && v) { bgm.gain.setTargetAtTime(v * 0.15, T, 0.05); bgm.gain.setTargetAtTime(v, T + duck, 0.4); } else bgm.gain.setTargetAtTime(v, T, store.mute ? 0.03 : 0.25);
   }
   // 낡은 디젤 트럭: 4기통이 초당 18번 터지는 소리 1.8초를 만들어 되풀이한다 (빨리 돌리면 = 속도가 나면 조금 높아진다)
   function diesel(ac) {
@@ -358,7 +366,7 @@
   const on = (id, fn) => $(id).addEventListener("click", fn);
   on("start", () => { if (!friend) setDay(0); else setDay(friend.day); enter(); });
   on("startDay", () => { setDay(today()); enter(); });
-  function enter() { const c = store.car && S.decode(store.car); car = c ? c.car : blank(); tool = "body"; show("draw"); }
+  function enter() { sound(); const c = store.car && S.decode(store.car); car = c ? c.car : blank(); tool = "body"; show("draw"); }
   on("drawBack", () => show("title"));
   on("toolBody", () => { tool = "body"; paintDraw(); }); on("toolWheel", () => { tool = "wheel"; paintDraw(); });
   on("undo", () => { car.strokes.pop(); keep(); paintDraw(); });
@@ -367,7 +375,7 @@
   on("fresh", () => { car = blank(); tool = "body"; keep(); show("draw"); }); on("rHome", () => { show("title"); paint(); });
   on("quit", () => { if (drop <= 0 && run) { run.done = true; finish(); } });
   on("fast", () => { speed = speed === 1 ? 2 : 1; $("fast").setAttribute("aria-pressed", speed === 2); });
-  on("mute", () => { store.mute = !store.mute; save(); sound(); paint(); });
+  document.querySelectorAll(".mute").forEach((b) => b.addEventListener("click", () => { store.mute = !store.mute; save(); sound(); music(); paint(); }));
   on("langBtn", () => setLang(LANG === "ko" ? "en" : "ko"));
   on("dexBtn", () => {
     const ul = $("dexList"); ul.textContent = "";
@@ -379,7 +387,7 @@
   addEventListener("keydown", (e) => { if (e.code === "Space" && screen === "run" && !e.repeat) { e.preventDefault(); kick(); } if ((e.ctrlKey || e.metaKey) && e.key === "z" && screen === "draw") $("undo").click(); });
   addEventListener("resize", fit); addEventListener("hashchange", () => { friend = null; readLink(); show("title"); paint(); });
   document.addEventListener("langchange", paint);
-  document.addEventListener("visibilitychange", () => document.hidden && engine(0));
+  document.addEventListener("visibilitychange", () => { if (!ac) return; if (document.hidden) { engine(0); ac.suspend(); } else if (!store.mute) ac.resume(); }); // 다른 앱으로 가면 음악도 멈춘다
 
   window.__game = { get run() { return run; }, get ghost() { return ghost; }, get screen() { return screen; }, padCam, get last() { return last; } }; // 확인용
   fit(); readLink(); show("title"); paint(); requestAnimationFrame(frame);

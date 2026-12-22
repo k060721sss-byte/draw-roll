@@ -24,6 +24,7 @@ _2026-12-22 · 주소 `/draw-roll/` · AI 호출 없음, 서버 없음 (전부 �
 | `sim.js` | 물리·길·그림 코드. 난이도 숫자는 맨 위 `C`, 구간 모양은 `ZONES` |
 | `art.js` | 캔버스 그림. 구간 색은 `LOOK` |
 | `game.js` | 화면 흐름, 저장(`5bunman.drawroll`), 도전장, 소리, 면허증 `DEX` |
+| `bgm.js` | 배경 음악 (우쿨렐레 산책). 녹음 파일 없이 만든다 |
 | `en.js` | 영어 사전 |
 | `tools/tune.js` | 여러 차를 자동으로 굴려 난이도 확인: `node tools/tune.js [날짜]` |
 | `tools/crowd.js` | 무작위 차 여러 대의 완주율과 막히는 구간: `node tools/crowd.js [날짜]` |
