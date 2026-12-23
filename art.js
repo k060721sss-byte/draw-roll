@@ -121,9 +121,10 @@ window.Art = (function () {
     if (C.GOAL + 14 > L && C.GOAL < R) house(g, C.GOAL + 6, course.homeY);
     if (opt.best && opt.best < C.GOAL && opt.best > L - 4 && opt.best < R) flag(g, opt.best, Sim.heightAt(course, opt.best), opt.bestText);
     const things = (roof) => { if (run) for (const t of run.things) {
-      if ((t.t === "roof") !== roof) continue;
-      const p = t.b.getPosition(); if (p.x < L - t.s || p.x > R + t.s) continue;
+      if ((t.t === "roof" || t.t === "seesaw") !== roof) continue; // 천장·시소는 땅 뒤에 그린다
+      const p = t.half ? { x: t.x, y: t.y } : t.b.getPosition(); if (p.x < L - t.s || p.x > R + t.s) continue;
       if (t.t === "seesaw") { g.fillStyle = "#3f7bff"; g.strokeStyle = INK; g.lineWidth = 0.1; g.beginPath(); g.moveTo(t.x, t.y); g.lineTo(t.x + 0.6, t.y - t.h); g.lineTo(t.x - 0.6, t.y - t.h); g.closePath(); g.fill(); g.stroke(); }
+      if (t.half) { for (const h of t.half) at(g, h.getPosition().x, h.getPosition().y, h.getAngle(), () => { g.fillStyle = "#ff8f6b"; g.lineWidth = 0.09; g.beginPath(); g.rect(-t.s / 2, -0.09, t.s, 0.18); g.fill(); g.stroke(); }); continue; }
       at(g, p.x, p.y, t.b.getAngle(), () => {
         g.strokeStyle = INK; g.lineWidth = 0.09; g.beginPath();
         if (t.t === "roof") { // 천장: 기둥은 뒤에, 아랫면엔 경고 줄무늬

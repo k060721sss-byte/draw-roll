@@ -5,12 +5,12 @@
   const f = (s, o) => t(s).replace(/\{(\w+)\}/g, (_, k) => o[k]);
 
   const ZONE = { alley: "동네 골목", bumps: "과속방지턱 단지", climb: "오르막", tunnel: "굴다리", stairs: "계단", ice: "빙판", walls: "상자 골목", pits: "구덩이", bridge: "흔들다리", mountain: "마지막 산",
-    washboard: "빨래판 길", ledges: "축대", valley: "골짜기", logs: "통나무 숲", jumps: "점프대", dunes: "모래 언덕", seesaw: "시소 놀이터", balls: "공 웅덩이" };
+    washboard: "빨래판 언덕", ledges: "축대", valley: "골짜기", logs: "통나무 숲", jumps: "점프대", dunes: "모래 언덕", seesaw: "시소 다리", balls: "공 웅덩이" };
   const FAIL = {
     alley: "동네를 못 벗어났습니다.", bumps: "과속도 안 했는데 방지턱에 졌습니다.", climb: "오르막은 그림보다 가팔랐습니다.",
     tunnel: "높이 제한 표지판은 장식이 아니었습니다.", stairs: "계단은 원래 걸어가는 곳입니다.", ice: "움직이긴 했는데 앞으로는 아니었습니다.",
     walls: "택배 상자에 막혔습니다. 남의 것입니다.", pits: "구덩이가 마음에 드셨나 봅니다.", bridge: "다리는 멀쩡했습니다. 차가 문제였습니다.", mountain: "집이 보이는 곳에서 멈췄습니다.",
-    washboard: "빨래는 안 했는데 탈탈 털렸습니다.", ledges: "내려가는 건 잘했습니다. 거기까지였습니다.", valley: "골짜기에 자리를 잡으셨습니다.", logs: "바퀴보다 통나무가 더 잘 굴러갔습니다.",
+    washboard: "빨래는 안 했는데 탈탈 털렸습니다.", ledges: "내려가는 건 잘했습니다. 머리가 문제였습니다.", valley: "골짜기에 자리를 잡으셨습니다.", logs: "바퀴보다 통나무가 더 잘 굴러갔습니다.",
     jumps: "점프대는 있었는데 점프는 없었습니다.", dunes: "모래가 차를 마음에 들어 합니다.", seesaw: "시소는 원래 둘이 타는 겁니다.", balls: "공놀이가 길어졌습니다.",
   };
   const kind = (day) => (!day ? "fixed" : day > C.RANDOM ? "random" : "daily");
@@ -357,6 +357,7 @@
       if (screen !== "run") continue;
       if (e.t === "hit") { thud(e.v); if (e.v > 12) shake = Math.min(0.25, e.v / 120); for (let i = 0; i < 4; i++) puff(e.x, e.y); }
       if (e.t === "kick") { beep(300, 90, 0.18); shake = 0.2; for (let i = 0; i < 10; i++) puff(run.x - 1.5, run.body.getPosition().y - 0.6); }
+      if (e.t === "snap") { toast(t("시소가 부러졌습니다")); thud(30); beep(700, 120, 0.25); shake = 0.2; for (let i = 0; i < 8; i++) puff(e.x + Math.random() * 4 - 2, e.y); }
       if (e.t === "lost") { toast(t("운전자가 떨어졌습니다")); beep(900, 200, 0.5); }
     }
     run.events.length = 0;

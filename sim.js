@@ -17,6 +17,7 @@
     SPEED: 8.5,          // 바퀴 회전 속도 (rad/s)
     TORQUE: 34,          // 엔진 힘 합계 (바퀴 수로 나눠 가진다)
     KICKS: 3,
+    SEESAW_HOLD: 155,    // 이 힘을 넘으면 시소가 부러진다
     RIDER_HOLD: 300,     // 이 힘을 넘으면 운전자가 떨어지고 거기서 끝난다
     STUCK: 300,          // 이만큼(스텝) 앞으로 못 가면 끝
     MAX_STEPS: 60 * 240,
@@ -93,14 +94,18 @@
       thing({ t: "bridge", x: 16, y: 0, w: 18, n: 18 });
     },
     // ── 아래 8개는 오늘의 길(NEW_ROAD부터)과 랜덤 길에만 나온다 ──
-    washboard(r, add, thing, d) { // 빨래판 길: 잔물결이 끝없이. 작은 바퀴는 덜덜거리다 멈춘다
-      const h = 0.14 + d * 0.22, w = 0.7 + r() * 0.3;
-      for (let x = 5; x < 46; x += w * 2) { add(x, 0); add(x + w, h * (0.7 + r() * 0.6)); }
-      add(47.5, 0); add(50, 0);
+    washboard(r, add, thing, d) { // 빨래판 언덕: 물결이 속도를 다 잡아먹는 오르막. 키 큰 차는 뒤로 넘어간다
+      const h = 0.18 + d * 0.12, w = 1.1 + r() * 0.1, up = 0.35; let x = 5;
+      add(x, 0);
+      for (; x < 43; x += w * 2) for (const [k, b] of [[0.7, h], [1.3, h], [2, 0]]) add(x + w * k, (x + w * k - 5) * up + b);
+      add(50, (x - 5) * up);
     },
-    ledges(r, add, thing, d) { // 축대: 한 칸씩 뛰어내린다
+    ledges(r, add, thing, d) { // 축대: 뛰어내리면 바로 낮은 천장. 키 큰 차는 머리를 찧는다
       let x = 6, y = 0; add(x, 0);
-      while (x < 42) { y -= 1 + r() * 0.4 + d * 1.1; add(x + 0.05, y); x += 6 + r() * 2.5; add(x, y); }
+      while (x < 40) {
+        const w = 7.5 + r() * 1.5; y -= 1.1 + r() * 0.4 + d * 0.3; add(x + 0.05, y);
+        thing({ t: "roof", x: x + 4, y: y + 3.4 - d * 0.35, w: w - 4.2 }); x += w; add(x, y);
+      }
       add(50, y);
     },
     valley(r, add, thing, d) { // 골짜기: 내려간 힘으로 올라온다
@@ -119,12 +124,12 @@
       }
       add(50, 0);
     },
-    jumps(r, add, thing, d) { // 점프대: 느리면 못 넘고 앞에 떨어진다
+    jumps(r, add, thing, d) { // 점프대: 빠르면 구덩이를 넘고, 느리면 빠진다
       let x = 6;
-      while (x < 40) {
-        const h = 0.7 + r() * 0.3 + d * 0.5, w = 4.5 + r();
+      while (x < 38) {
+        const h = 0.6 + r() * 0.2 + d * 0.3, w = 4.5 + r(), gap = 2.2 + r() * 0.6 + d * 1, deep = 0.5 + r() * 0.15 + d * 0.2;
         for (let i = 0; i <= 6; i++) add(x + (w * i) / 6, h * sq(i / 6));
-        add(x + w + 0.05, 0); x += w + 6 + r() * 2;
+        add(x + w + 0.05, -deep); add(x + w + gap - 0.4, -deep); add(x + w + gap, 0); x += w + gap + 5 + r() * 2;
       }
       add(50, 0);
     },
@@ -132,9 +137,13 @@
       const h = 1.1 + d * 0.9, a = 3 + Math.floor(r() * 2);
       for (let x = 1; x <= 50; x++) add(x, h * (1 - DMath.cos((x / 50) * Math.PI * 2 * a)) * (0.75 + 0.25 * DMath.sin(x * 0.7)));
     },
-    seesaw(r, add, thing, d) { // 시소: 가운데를 넘어가면 쿵 내려간다
+    seesaw(r, add, thing, d) { // 시소 다리: 가벼우면 건너가고, 무거우면 부러져서 구덩이에 빠진다
+      for (const k of [13, 34]) {
+        const x = k + r(), h = 0.6 + r() * 0.2 + d * 0.3, deep = 1.5 + d * 0.3;
+        add(x - 4.6, 0); add(x - 4.4, -deep); add(x + 3.9, -deep); add(x + 4.6, 0);
+        thing({ t: "seesaw", x, y: h, rise: h, h: h + deep, w: 10.8 });
+      }
       add(50, 0);
-      for (const x of [11, 25, 39]) { const h = 0.6 + r() * 0.2 + d * 0.4; thing({ t: "seesaw", x: x + r(), y: h, h, w: 8 }); }
     },
     balls(r, add, thing, d) { // 공 웅덩이: 공을 헤치고 나간다
       const h = 0.8 + d * 0.5;
@@ -319,11 +328,11 @@
           b.createFixture(new pl.Circle(V(0, 0), t.s), t.t === "log" ? { density: 1.2, friction: 0.7, filterCategoryBits: BIT.thing } : { density: 0.12, friction: 0.3, restitution: 0.4, filterCategoryBits: BIT.thing });
           b.setAwake(false); this.things.push({ b, t: t.t, s: t.s });
         } else if (t.t === "seesaw") { // 왼쪽이 조금 무거워서 혼자 있으면 늘 왼쪽 끝이 바닥에 닿아 있다
-          const a = DMath.atan2(t.h, t.w / 2), b = w.createDynamicBody({ position: V(t.x, t.y), angle: a, angularDamping: 1.5 });
+          const a = DMath.atan2(t.rise, t.w / 2), b = w.createDynamicBody({ position: V(t.x, t.y), angle: a, angularDamping: 1.5 });
           b.createFixture(new pl.Box(t.w / 2, 0.08), { density: 1.5, friction: 0.9, filterCategoryBits: BIT.land, filterMaskBits: BIT.car | BIT.rider | BIT.thing });
           b.createFixture(new pl.Circle(V(-t.w / 2 + 0.3, 0), 0.08), { density: 12, friction: 0.9, filterCategoryBits: BIT.land, filterMaskBits: BIT.car | BIT.rider | BIT.thing });
-          w.createJoint(new pl.RevoluteJoint({ enableLimit: true, lowerAngle: -a, upperAngle: a, referenceAngle: 0 }, land, b, V(t.x, t.y)));
-          this.things.push({ b, t: "seesaw", s: t.w / 2, h: t.h, x: t.x, y: t.y });
+          const pin = w.createJoint(new pl.RevoluteJoint({ enableLimit: true, lowerAngle: -a, upperAngle: a, referenceAngle: 0 }, land, b, V(t.x, t.y)));
+          this.things.push({ b, t: "seesaw", s: t.w / 2, h: t.h, x: t.x, y: t.y, pin, load: 0 });
         } else {
           const pw = t.w / t.n; let prev = land;
           for (let i = 0; i <= t.n; i++) {
@@ -391,6 +400,10 @@
     step() {
       if (this.script && this.script.includes(this.n)) this.kick();
       this.world.step(C.DT, 8, 4); this.n++; if (!this.done) this.endN = this.n;
+      for (const t of this.things) if (t.pin) { // 한순간 튄 힘은 봐주고, 0.1초쯤 이어지면 부러진다
+        t.load += (t.pin.getReactionForce(60).length() - t.load) * 0.2;
+        if (t.load > C.SEESAW_HOLD) this.snap(t);
+      }
       if (!this.done && this.riderOn && this.n > (this.seatFree || 20)) {
         if (this.seat.getReactionForce(60).length() > C.RIDER_HOLD) {
           this.world.destroyJoint(this.seat); this.riderOn = false; this.riderX = this.rider.getPosition().x;
@@ -404,6 +417,14 @@
       if (this.maxX > this.mark + 0.4) { this.mark = this.maxX; this.markN = this.n; }
       if (x >= C.GOAL) { this.maxX = C.GOAL; this.finished = true; this.done = true; }
       else if (this.n - this.markN > C.STUCK || this.n > C.MAX_STEPS) this.done = true;
+    }
+    snap(t) { // 시소가 두 동강 난다. 조각은 아무것에도 안 닿고 떨어지는 장식
+      const b = t.b, a = b.getAngle(), v = b.getLinearVelocity(); t.pin = null;
+      t.half = [-1, 1].map((k) => {
+        const p = b.getWorldPoint(V((k * t.s) / 2, 0)), h = this.world.createDynamicBody({ position: V(p.x, p.y), angle: a, linearVelocity: V(v.x, v.y), angularVelocity: k * 1.5 });
+        h.createFixture(new pl.Box(t.s / 2, 0.08), { density: 1, filterCategoryBits: BIT.thing, filterMaskBits: 0 }); return h;
+      });
+      this.world.destroyBody(b); this.events.push({ t: "snap", x: t.x, y: t.y });
     }
     get stuck() { return this.done ? 1 : (this.n - this.markN) / C.STUCK; }
   }
