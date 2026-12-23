@@ -167,11 +167,11 @@
   function toast(s) { const e = $("toast"); e.textContent = s; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 1500); }
   function kick() { if (screen === "run" && drop <= 0 && run.kick()) hud(); }
 
-  function info() {
+  function info(car) {
     const w = car.strokes.filter((s) => s.w), rd = w.map((s) => S.roundness(s.p));
     return { wheels: w.length, ink: S.inkUsed(car), angular: w.length > 0 && rd.every((r) => r < 0.8), round: rd };
   }
-  function carName(i) {
+  function carName(car, i = info(car)) {
     if (!car.strokes.length) return "아무것도 안 그린 차";
     if (!i.wheels) return "바퀴 없는 차";
     if (i.wheels === 1) return i.angular ? "각진 외발차" : "외발차";
@@ -181,12 +181,12 @@
     return i.wheels === 2 ? "의외로 멀쩡한 차" : "바퀴 욕심 많은 차";
   }
   function finish() {
-    const i = info(), k = mark(run), code = S.encode(car, day, run.kicks), prev = best();
+    const i = info(car), k = mark(run), code = S.encode(car, day, run.kicks), prev = best();
     const got = DEX.map((d, n) => n).filter((n) => DEX[n][2] && !store.dex.includes(n) && DEX[n][2](run, i));
     const isBest = k.m >= 1 && better(k, prev);
     if (isBest) { store.best[day] = { ...k, code }; for (const d of Object.keys(store.best)) if (+d && +d !== day && +d !== today()) delete store.best[d]; }
     store.dex.push(...got); save();
-    last = { i, k, code, got, isBest, prev, name: carName(i), lost: !run.riderOn, x: run.maxX, day, rival: rivalOn() ? ghost : null, vs: null };
+    last = { i, k, code, got, isBest, prev, name: carName(car, i), lost: !run.riderOn, x: run.maxX, day, rival: rivalOn() ? ghost : null, vs: null };
     gtag("event", "roll_end", { course: day ? "daily" : "fixed", meters: Math.floor(k.m), finished: run.finished ? 1 : 0 });
     show("result"); if (run.finished) { jingle(); music(0.9); } result(); chase();
   }
@@ -216,15 +216,16 @@
     $("rVs").textContent = !l.rival ? "" : !l.vs ? t("친구 차가 아직 달리는 중…") : f(better(l.k, l.vs) ? "친구는 {m}. 이겼습니다." : "친구는 {m}. 졌습니다.", { m: markText(l.vs) });
     const box = $("rNew"); box.textContent = "";
     for (const n of l.got) { const p = document.createElement("p"); p.textContent = f("새 면허증: {n}", { n: t(DEX[n][0]) }); box.append(p); }
+    $("rankUp").hidden = !canRank();
     portrait($("rCar").getContext("2d"), 0, 0, 600, 330);
   }
   // 그림만 상자 안에 꽉 차게
-  function portrait(q, x, y, w, h) {
-    let a = car.rider[0] - 22, b = car.rider[0] + 22, c = car.rider[1] - 22, d = car.rider[1] + 22;
-    for (const s of car.strokes) for (let i = 0; i < s.p.length; i += 2) { a = Math.min(a, s.p[i]); b = Math.max(b, s.p[i]); c = Math.min(c, s.p[i + 1]); d = Math.max(d, s.p[i + 1]); }
+  function portrait(q, x, y, w, h, who = car) {
+    let a = who.rider[0] - 22, b = who.rider[0] + 22, c = who.rider[1] - 22, d = who.rider[1] + 22;
+    for (const s of who.strokes) for (let i = 0; i < s.p.length; i += 2) { a = Math.min(a, s.p[i]); b = Math.max(b, s.p[i]); c = Math.min(c, s.p[i + 1]); d = Math.max(d, s.p[i + 1]); }
     const z = Math.min((w * 0.86) / ((b - a) * C.U), (h * 0.84) / ((d - c) * C.U), w / 4);
     if (x === 0 && y === 0) q.clearRect(0, 0, w, h);
-    q.save(); q.translate(x + w / 2, y + h / 2); q.scale(z, -z); q.translate((-(a + b) / 2) * C.U, (-(c + d) / 2) * C.U); Art.drawStill(q, Art.skin(car)); q.restore();
+    q.save(); q.translate(x + w / 2, y + h / 2); q.scale(z, -z); q.translate((-(a + b) / 2) * C.U, (-(c + d) / 2) * C.U); Art.drawStill(q, Art.skin(who)); q.restore();
   }
 
   // ── 나누기 ──
@@ -247,6 +248,52 @@
       if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; } }
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "draw-roll.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); flash($("save"), "저장됨");
     }, "image/png");
+  }
+
+  // ── 랭킹 (서버: supabase/functions/draw-roll-rank). 완주한 기록만, 한 사람당 길마다 가장 빠른 것 하나 ──
+  const RANK_URL = "https://ggmfpxghefqoidxmfshr.supabase.co/functions/v1/draw-roll-rank";
+  const RANK_ERR = { name: "그 이름은 쓸 수 없습니다. 다른 이름을 적어 주세요.", day: "날짜가 지난 길이라 올릴 수 없습니다.", fake: "서버에서 다시 굴려 보니 결과가 달랐습니다.", copy: "이미 올라와 있는 기록입니다.", many: "너무 자주 올렸습니다. 잠시 후 다시 해 주세요." };
+  let rankDay = 0, rankAsk = 0, rankSending = false, rankData = null, rankErr = "";
+  const canRank = () => !!last && !!last.k.time && !last.sent && (!last.day || last.day === today());
+  function pid() {
+    if (!store.pid) { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128; const h = [...b].map((v) => v.toString(16).padStart(2, "0")).join(""); store.pid = [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join("-"); save(); }
+    return store.pid;
+  }
+  async function rankCall(body) {
+    const stop = new AbortController(), T = setTimeout(() => stop.abort(), 12000);
+    try {
+      const res = await fetch(RANK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: stop.signal }), out = await res.json();
+      if (!res.ok || !Array.isArray(out.top)) throw new Error(out.error); return out;
+    } finally { clearTimeout(T); }
+  }
+  function paintRank() {
+    const ask = screen === "result" && canRank(), d = rankData, ol = $("rankList"); ol.textContent = "";
+    $("rankForm").hidden = !ask; $("rankSend").disabled = rankSending;
+    if (ask) $("rankMine").textContent = t(last.name) + " · " + f("{s}초", { s: last.k.time.toFixed(1) }) + (last.day ? " · " + t("오늘의 길") : "");
+    $("rankName").placeholder = t("이름 (10자까지)");
+    $("rankFixed").setAttribute("aria-pressed", !rankDay); $("rankDay").setAttribute("aria-pressed", !!rankDay);
+    $("rankMsg").textContent = rankErr ? t(rankErr) : !d ? t("불러오는 중…") : !d.top.length ? t("아직 아무도 집에 못 갔습니다. 첫 번째가 되어 보세요.") : d.me ? f("내 순위 {r}위 / {n}명", { r: d.me.rank, n: d.total }) : f("{n}명이 집에 갔습니다", { n: d.total });
+    if (d) d.top.forEach((r, n) => {
+      const c = S.decode(r.car), li = document.createElement("li"), no = document.createElement("i"), k = document.createElement("canvas"), who = document.createElement("div"), b = document.createElement("b"), kind = document.createElement("span"), s = document.createElement("em");
+      no.textContent = n + 1; k.width = 168; k.height = 112; if (c) portrait(k.getContext("2d"), 0, 0, 168, 112, c.car);
+      b.textContent = r.name; kind.textContent = c ? t(carName(c.car)) : ""; who.append(b, kind); s.textContent = f("{s}초", { s: (r.steps * C.DT).toFixed(1) });
+      li.className = r.me ? "me" : ""; li.append(no, k, who, s); ol.append(li);
+    });
+  }
+  async function loadRank(day) {
+    const n = ++rankAsk; rankDay = day; rankData = null; rankErr = ""; paintRank();
+    try { const d = await rankCall({ day, pid: store.pid }); if (n === rankAsk) rankData = d; } catch (e) { if (n === rankAsk) rankErr = "랭킹을 불러오지 못했습니다."; }
+    if (n === rankAsk) paintRank();
+  }
+  function openRank(day) { $("rankName").value = store.name || ""; $("rank").showModal(); $("rank").scrollTop = 0; loadRank(day); gtag("event", "roll_rank_open"); }
+  async function sendRank(e) {
+    e.preventDefault(); const name = $("rankName").value.trim(), l = last; if (rankSending || !name || !canRank()) return;
+    const n = ++rankAsk; rankSending = true; rankDay = l.day; rankData = null; rankErr = ""; paintRank();
+    try {
+      const d = await rankCall({ pid: pid(), name, code: l.code, steps: Math.round(l.k.time / C.DT) });
+      l.sent = true; store.name = name; save(); gtag("event", "roll_rank_send", { course: l.day ? "daily" : "fixed" }); if (n === rankAsk) rankData = d;
+    } catch (e) { if (n === rankAsk) rankErr = RANK_ERR[e.message] || "올리지 못했습니다. 다시 눌러 주세요."; }
+    rankSending = false; paintRank(); if (screen === "result") $("rankUp").hidden = !canRank();
   }
 
   // ── 소리 (파일 없이 만든다) ──
@@ -384,6 +431,9 @@
   });
   on("dexClose", () => $("dex").close());
   $("dex").addEventListener("click", (e) => e.target === $("dex") && $("dex").close());
+  on("rankBtn", () => openRank(0)); on("rankUp", () => openRank(last.day)); on("rankClose", () => $("rank").close());
+  on("rankFixed", () => loadRank(0)); on("rankDay", () => loadRank(today())); $("rankForm").addEventListener("submit", sendRank);
+  $("rank").addEventListener("click", (e) => e.target === $("rank") && $("rank").close());
   addEventListener("keydown", (e) => { if (e.code === "Space" && screen === "run" && !e.repeat) { e.preventDefault(); kick(); } if ((e.ctrlKey || e.metaKey) && e.key === "z" && screen === "draw") $("undo").click(); });
   addEventListener("resize", fit); addEventListener("hashchange", () => { friend = null; readLink(); show("title"); paint(); });
   document.addEventListener("langchange", paint);

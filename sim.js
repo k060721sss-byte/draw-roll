@@ -238,7 +238,7 @@
   class Run {
     constructor(car, course, script) {
       this.car = car; this.course = course; this.script = script || null;
-      this.n = 0; this.kicks = []; this.maxX = 0; this.mark = 0; this.markN = 0;
+      this.n = this.endN = 0; this.kicks = []; this.maxX = 0; this.mark = 0; this.markN = 0;
       this.done = false; this.finished = false; this.riderOn = true; this.riderX = null; this.flipN = 0; this.airN = 0;
       this.events = []; // 화면이 읽고 비운다: {t:"hit",v,x,y} {t:"lost"} {t:"kick"}
       const w = (this.world = new pl.World({ gravity: V(0, C.GRAV) }));
@@ -311,7 +311,7 @@
       });
     }
     get x() { return this.body.getPosition().x; }
-    get time() { return this.n * C.DT; }
+    get time() { return this.endN * C.DT; } // 끝난 뒤 화면이 잠깐 더 돌아가는 시간은 빼고
     get kicksLeft() { return C.KICKS - this.kicks.length; }
     kick() {
       if (this.done || !this.kicksLeft || (this.kicks.length && this.n - this.kicks[this.kicks.length - 1] < 45)) return false;
@@ -325,7 +325,7 @@
     }
     step() {
       if (this.script && this.script.includes(this.n)) this.kick();
-      this.world.step(C.DT, 8, 4); this.n++;
+      this.world.step(C.DT, 8, 4); this.n++; if (!this.done) this.endN = this.n;
       if (!this.done && this.riderOn && this.n > (this.seatFree || 20)) {
         if (this.seat.getReactionForce(60).length() > C.RIDER_HOLD) {
           this.world.destroyJoint(this.seat); this.riderOn = false; this.riderX = this.rider.getPosition().x;

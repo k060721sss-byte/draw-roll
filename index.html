@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Jua&display=swap">
-<link rel="stylesheet" href="style.css?v=2953ef57">
+<link rel="stylesheet" href="style.css?v=671ea83c">
 </head>
 <body data-screen="title">
 <canvas id="c" aria-label="탈것을 그리고 굴리는 화면"></canvas>
@@ -45,8 +45,9 @@
   </div>
   <div class="foot">
     <button class="btn main" id="start" type="button" data-t>그리기</button>
-    <div class="two">
+    <div class="two three">
       <button class="btn" id="startDay" type="button" data-t>오늘의 길</button>
+      <button class="btn" id="rankBtn" type="button" data-t>랭킹</button>
       <button class="btn" id="dexBtn" type="button"><span data-t>면허증</span> <b id="dexN"></b></button>
     </div>
   </div>
@@ -98,6 +99,7 @@
     <p class="r-stat" id="rStat"></p>
     <p class="r-vs" id="rVs"></p>
     <div class="r-new" id="rNew"></div>
+    <button class="btn" id="rankUp" type="button" data-t hidden>랭킹에 올리기</button>
     <button class="btn main" id="again" type="button" data-t>고쳐 그리기</button>
     <div class="two">
       <button class="btn" id="share" type="button" data-t>친구에게 도전장</button>
@@ -116,13 +118,28 @@
   <ul id="dexList"></ul>
 </dialog>
 
+<dialog id="rank">
+  <div class="row"><h2 data-t>랭킹</h2><button class="pill" id="rankClose" type="button" data-t>닫기</button></div>
+  <form id="rankForm" hidden>
+    <p id="rankMine"></p>
+    <div class="row"><input id="rankName" type="text" maxlength="10" autocomplete="off" enterkeyhint="done" required><button class="btn small" id="rankSend" type="submit" data-t>올리기</button></div>
+    <p class="tiny" data-t>이름과 그린 차가 모두에게 보입니다. 본명은 쓰지 마세요.</p>
+  </form>
+  <div class="seg" role="group">
+    <button type="button" id="rankFixed" data-t>집까지 500m</button>
+    <button type="button" id="rankDay" data-t>오늘의 길</button>
+  </div>
+  <p id="rankMsg" role="status"></p>
+  <ol id="rankList"></ol>
+</dialog>
+
 <script src="../lang.js?v=abaa04e3"></script>
-<script src="en.js?v=d30cf913"></script>
+<script src="en.js?v=8928b383"></script>
 <script src="dmath.js?v=8db236ab"></script>
 <script src="planck.min.js?v=fd8150bf"></script>
-<script src="sim.js?v=cb3ab7cd"></script>
+<script src="sim.js?v=5d5a796b"></script>
 <script src="bgm.js?v=89f57514"></script>
 <script src="art.js?v=3dbe1c44"></script>
-<script src="game.js?v=614d9c07"></script>
+<script src="game.js?v=8acd2034"></script>
 </body>
 </html>

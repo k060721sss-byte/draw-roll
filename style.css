@@ -19,6 +19,8 @@ button { border: 0; background: none; touch-action: manipulation; }
 .foot { margin: auto auto 0; width: 100%; max-width: 440px; display: grid; gap: 10px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
+.three { grid-template-columns: 1.1fr .8fr 1.1fr; } .three .btn { padding: 6px 4px; }
+
 .pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--paper); border: 3px solid var(--ink); font-size: 16px; line-height: 1; white-space: nowrap; }
 .side { display: inline-flex; gap: 8px; }
 .pill.flat { background: var(--ink); color: #fff; }
@@ -82,6 +84,23 @@ dialog h2 { font-weight: 400; font-size: 26px; }
 #dexList li { border: 3px solid var(--soft, #d9d6e0); border-radius: 14px; padding: 9px 13px; color: var(--muted); font-size: 15px; line-height: 1.35; }
 #dexList li b { display: block; font-weight: 400; font-size: 19px; }
 #dexList li.got { border-color: var(--ink); background: var(--yellow); color: var(--ink); }
+
+/* 랭킹 */
+#rank .seg { margin-top: 14px; } #rank .seg button { font-size: 17px; }
+#rankForm { grid-template-columns: minmax(0, 1fr); margin-top: 14px; padding: 12px; background: var(--yellow); border: 3px solid var(--ink); border-radius: 16px; display: grid; gap: 8px; font-size: 17px; }
+#rankForm[hidden] { display: none; }
+#rankName { flex: 1; width: 0; min-width: 0; min-height: 48px; padding: 0 12px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 18px; user-select: text; -webkit-user-select: text; }
+.tiny { font-size: 13px; line-height: 1.35; }
+#rankMsg { margin-top: 12px; text-align: center; font-size: 16px; line-height: 1.35; }
+#rankList { list-style: none; padding: 0; margin-top: 10px; display: grid; gap: 8px; }
+#rankList li { display: flex; align-items: center; gap: 10px; border: 3px solid #d9d6e0; border-radius: 14px; padding: 6px 12px 6px 8px; }
+#rankList li.me { border-color: var(--ink); background: var(--yellow); }
+#rankList i { font-style: normal; flex: 0 0 24px; text-align: center; font-size: 19px; }
+#rankList canvas { flex: 0 0 72px; width: 72px; height: 48px; background: #e9f6ff; border-radius: 8px; }
+#rankList div { flex: 1; min-width: 0; line-height: 1.3; }
+#rankList b { display: block; font-weight: 400; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rankList span { display: block; font-size: 13px; color: var(--muted); }
+#rankList em { font-style: normal; font-size: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* 가로로 넓고 낮은 화면 (휴대폰 눕힘) */
 @media (max-height: 520px) {
