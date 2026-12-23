@@ -7,6 +7,8 @@ window.Art = (function () {
     alley: ["#8fd6ff", "#74cc78"], bumps: ["#a5defa", "#8d8a99"], climb: ["#86d3f2", "#5dbb72"],
     tunnel: ["#ffe2a6", "#c9a36b"], stairs: ["#cfd4ff", "#a7a3bd"], ice: ["#dcf4ff", "#a9e4f7"],
     walls: ["#ffd3a8", "#e58f4e"], pits: ["#ffc9b8", "#a86b4c"], bridge: ["#a8ead0", "#4fa57a"], mountain: ["#c3b3ff", "#7a68c4"],
+    washboard: ["#f6d9a0", "#b98a5e"], ledges: ["#bfe3ef", "#8b93a7"], valley: ["#ffd0dc", "#5f9e6e"], logs: ["#c9ecc0", "#6f8f4e"],
+    jumps: ["#ffe48a", "#e0705a"], dunes: ["#ffdf9e", "#ecc068"], seesaw: ["#b9f0e0", "#63c08a"], balls: ["#ffc6ea", "#b58ad6"],
   };
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * t))})`; };
@@ -114,13 +116,14 @@ window.Art = (function () {
     }
     g.save(); g.translate(w / 2, h / 2); g.scale(z, -z); g.translate(-cam.x, -cam.y);
     for (let x = Math.ceil(L / 9) * 9; x < R + 2; x += 9) { if (x > -9 && x < 9) continue; // 그리는 칸 자리는 비운다
-      const k = Math.floor((x + 40) / 50), key = x < 0 ? "start" : (course.order[Math.floor(x / 50)] || "home"); if (k >= 0 && !["stairs", "bridge", "pits", "ice", "bumps", "walls", "tunnel"].includes(key) && (x * 7) % 4 < 3) tree(g, x + ((x * 13) % 5), Sim.heightAt(course, x + ((x * 13) % 5)), 0.8 + ((x * 11) % 7) / 10); }
+      const k = Math.floor((x + 40) / 50), key = x < 0 ? "start" : (course.order[Math.floor(x / 50)] || "home"); if (k >= 0 && !["stairs", "bridge", "pits", "ice", "bumps", "walls", "tunnel", "washboard", "ledges", "logs", "jumps", "dunes", "seesaw", "balls"].includes(key) && (x * 7) % 4 < 3) tree(g, x + ((x * 13) % 5), Sim.heightAt(course, x + ((x * 13) % 5)), 0.8 + ((x * 11) % 7) / 10); }
     zs.forEach((q) => { const x = q.x + (q.x ? 3 : 9); if (q.key !== "start" && q.key !== "home" && x > L - 3 && x < R + 3) sign(g, x, Sim.heightAt(course, x), opt.zoneName(q.key)); });
     if (C.GOAL + 14 > L && C.GOAL < R) house(g, C.GOAL + 6, course.homeY);
     if (opt.best && opt.best < C.GOAL && opt.best > L - 4 && opt.best < R) flag(g, opt.best, Sim.heightAt(course, opt.best), opt.bestText);
     const things = (roof) => { if (run) for (const t of run.things) {
       if ((t.t === "roof") !== roof) continue;
       const p = t.b.getPosition(); if (p.x < L - t.s || p.x > R + t.s) continue;
+      if (t.t === "seesaw") { g.fillStyle = "#3f7bff"; g.strokeStyle = INK; g.lineWidth = 0.1; g.beginPath(); g.moveTo(t.x, t.y); g.lineTo(t.x + 0.6, t.y - t.h); g.lineTo(t.x - 0.6, t.y - t.h); g.closePath(); g.fill(); g.stroke(); }
       at(g, p.x, p.y, t.b.getAngle(), () => {
         g.strokeStyle = INK; g.lineWidth = 0.09; g.beginPath();
         if (t.t === "roof") { // 천장: 기둥은 뒤에, 아랫면엔 경고 줄무늬
@@ -129,7 +132,9 @@ window.Art = (function () {
           for (let x = -t.s, i = 0; x < t.s - 0.01; x += 0.5, i++) { g.fillStyle = i % 2 ? INK : "#ffe066"; g.fillRect(x, -0.6, Math.min(0.5, t.s - x), 0.28); }
           g.beginPath(); g.rect(-t.s, -0.6, t.s * 2, 1.2); g.stroke();
         } else if (t.t === "box") { g.fillStyle = "#e8b06a"; g.rect(-t.s + 0.04, -t.s + 0.04, t.s * 2 - 0.08, t.s * 2 - 0.08); g.fill(); g.stroke(); g.fillStyle = "#fff1c9"; g.fillRect(-0.1, -t.s + 0.08, 0.2, t.s * 2 - 0.16); }
-        else { g.fillStyle = "#c98d4f"; g.rect(-t.s, -0.09, t.s * 2, 0.18); g.fill(); g.stroke(); }
+        else if (t.t === "log") { dot(g, 0, 0, t.s - 0.04, "#d9a566", 0.12); g.lineWidth = 0.05; for (const k of [0.62, 0.3]) { g.beginPath(); g.arc(0, 0, t.s * k, 0.3, TAU - 0.3); g.stroke(); } }
+        else if (t.t === "ball") { dot(g, 0, 0, t.s - 0.04, ["#ff4d3d", "#ffe066", "#3f7bff", "#fff"][Math.round(t.s * 1000) % 4], 0.08); g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 0.07; g.beginPath(); g.arc(0, 0, t.s * 0.58, 1.9, 2.8); g.stroke(); }
+        else { g.fillStyle = t.t === "seesaw" ? "#ff8f6b" : "#c98d4f"; g.rect(-t.s, -0.09, t.s * 2, 0.18); g.fill(); g.stroke(); }
       });
     } };
     things(true);

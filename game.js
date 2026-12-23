@@ -4,12 +4,17 @@
   const cv = $("c"), g = cv.getContext("2d"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const f = (s, o) => t(s).replace(/\{(\w+)\}/g, (_, k) => o[k]);
 
-  const ZONE = { alley: "동네 골목", bumps: "과속방지턱 단지", climb: "오르막", tunnel: "굴다리", stairs: "계단", ice: "빙판", walls: "상자 골목", pits: "구덩이", bridge: "흔들다리", mountain: "마지막 산" };
+  const ZONE = { alley: "동네 골목", bumps: "과속방지턱 단지", climb: "오르막", tunnel: "굴다리", stairs: "계단", ice: "빙판", walls: "상자 골목", pits: "구덩이", bridge: "흔들다리", mountain: "마지막 산",
+    washboard: "빨래판 길", ledges: "축대", valley: "골짜기", logs: "통나무 숲", jumps: "점프대", dunes: "모래 언덕", seesaw: "시소 놀이터", balls: "공 웅덩이" };
   const FAIL = {
     alley: "동네를 못 벗어났습니다.", bumps: "과속도 안 했는데 방지턱에 졌습니다.", climb: "오르막은 그림보다 가팔랐습니다.",
     tunnel: "높이 제한 표지판은 장식이 아니었습니다.", stairs: "계단은 원래 걸어가는 곳입니다.", ice: "움직이긴 했는데 앞으로는 아니었습니다.",
     walls: "택배 상자에 막혔습니다. 남의 것입니다.", pits: "구덩이가 마음에 드셨나 봅니다.", bridge: "다리는 멀쩡했습니다. 차가 문제였습니다.", mountain: "집이 보이는 곳에서 멈췄습니다.",
+    washboard: "빨래는 안 했는데 탈탈 털렸습니다.", ledges: "내려가는 건 잘했습니다. 거기까지였습니다.", valley: "골짜기에 자리를 잡으셨습니다.", logs: "바퀴보다 통나무가 더 잘 굴러갔습니다.",
+    jumps: "점프대는 있었는데 점프는 없었습니다.", dunes: "모래가 차를 마음에 들어 합니다.", seesaw: "시소는 원래 둘이 타는 겁니다.", balls: "공놀이가 길어졌습니다.",
   };
+  const kind = (day) => (!day ? "fixed" : day > C.RANDOM ? "random" : "daily");
+  const ROAD = { daily: "오늘의 길", random: "랜덤 길" };
   // 면허증: [이름, 조건, 판정(run, 정보)]
   const DEX = [
     ["출발 못 함", "3m도 못 가기", (r) => r.maxX < 3],
@@ -24,7 +29,7 @@
     ["발길질 면허", "발로 세 번 다 차고 집에 도착", (r) => r.finished && !r.kicksLeft],
     ["발 안 쓰는 면허", "발로 안 차고 집에 도착", (r) => r.finished && !r.kicks.length],
     ["칼퇴 면허", "60초 안에 집에 도착", (r) => r.finished && r.time < 60],
-    ["오늘의 면허", "오늘의 길로 집에 도착", (r) => r.finished && r.course.day > 0],
+    ["오늘의 면허", "오늘의 길로 집에 도착", (r) => r.finished && kind(r.course.day) === "daily"],
     ["도장 깨기", "친구 도전장을 받고 이기기", null],
   ];
 
@@ -86,7 +91,7 @@
   function paintDraw() {
     skin = Art.skin(car);
     const n = car.strokes.length, wh = car.strokes.filter((s) => s.w).length;
-    $("courseName").textContent = day ? f("오늘의 길 {d}", { d: `${Math.floor(day / 100) % 100}/${day % 100}` }) : t("집까지 500m");
+    $("courseName").textContent = kind(day) === "daily" ? f("오늘의 길 {d}", { d: `${Math.floor(day / 100) % 100}/${day % 100}` }) : t(ROAD[kind(day)] || "집까지 500m");
     $("toolBody").setAttribute("aria-pressed", tool === "body"); $("toolWheel").setAttribute("aria-pressed", tool === "wheel");
     $("guide").textContent = t(!n && tool === "body" ? "운전자를 태울 몸통을 그리세요" : !wh ? (tool === "body" ? "이제 바퀴를 누르고 바퀴를 그리세요" : "바퀴는 아무 모양이나 됩니다") : S.inkUsed(car) > C.INK - 0.3 ? "잉크를 다 썼습니다" : "다 그렸으면 굴리세요");
     $("undo").disabled = $("clear").disabled = !n;
@@ -151,7 +156,7 @@
     const g0 = rivalOn() || (best() && S.decode(best().code)); ghost = null;
     if (g0) { ghost = new S.Run(g0.car, course, g0.kicks); gskin = Art.skin(g0.car); }
     $("roadGhost").hidden = !ghost; $("roadGhost").style.display = ghost ? "" : "none";
-    show("run"); hud(); sound(); gtag("event", "roll_start", { course: day ? "daily" : "fixed" });
+    show("run"); hud(); sound(); gtag("event", "roll_start", { course: kind(day) });
   }
   let zoneNow = "";
   function hud() {
@@ -187,7 +192,7 @@
     if (isBest) { store.best[day] = { ...k, code }; for (const d of Object.keys(store.best)) if (+d && +d !== day && +d !== today()) delete store.best[d]; }
     store.dex.push(...got); save();
     last = { i, k, code, got, isBest, prev, name: carName(car, i), lost: !run.riderOn, x: run.maxX, day, rival: rivalOn() ? ghost : null, vs: null };
-    gtag("event", "roll_end", { course: day ? "daily" : "fixed", meters: Math.floor(k.m), finished: run.finished ? 1 : 0 });
+    gtag("event", "roll_end", { course: kind(day), meters: Math.floor(k.m), finished: run.finished ? 1 : 0 });
     show("result"); if (run.finished) { jingle(); music(0.9); } result(); chase();
   }
   // 친구 차가 아직 달리는 중이면 뒤에서 끝까지 돌려 승부를 낸다
@@ -209,7 +214,7 @@
   }
   function result() {
     const l = last; if (!l) return;
-    $("rName").textContent = t(l.name) + (l.day ? " · " + t("오늘의 길") : "");
+    $("rName").textContent = t(l.name) + (l.day ? " · " + t(ROAD[kind(l.day)]) : "");
     $("rDist").textContent = l.k.time ? f("{s}초", { s: l.k.time.toFixed(1) }) : Math.floor(l.k.m) + "m";
     $("rLine").textContent = line();
     $("rStat").textContent = l.isBest ? t("내 최고 기록") : l.prev ? f("내 최고 기록은 {m}", { m: markText(l.prev) }) : "";
@@ -418,6 +423,7 @@
   const on = (id, fn) => $(id).addEventListener("click", fn);
   on("start", () => { if (!friend) setDay(0); else setDay(friend.day); enter(); });
   on("startDay", () => { setDay(today()); enter(); });
+  on("startRandom", () => { setDay(C.RANDOM + 1 + Math.floor(Math.random() * 691230)); enter(); }); // 누를 때마다 새 길. 길 번호가 도전장에 담겨서 친구도 같은 길을 달린다
   function enter() { sound(); const c = store.car && S.decode(store.car); car = c ? c.car : blank(); tool = "body"; show("draw"); }
   on("drawBack", () => show("title"));
   on("toolBody", () => { tool = "body"; paintDraw(); }); on("toolWheel", () => { tool = "wheel"; paintDraw(); });

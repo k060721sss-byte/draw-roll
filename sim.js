@@ -21,6 +21,8 @@
     STUCK: 300,          // 이만큼(스텝) 앞으로 못 가면 끝
     MAX_STEPS: 60 * 240,
     ZONE: 50, GOAL: 500,
+    NEW_ROAD: 20261226,  // 오늘의 길은 이 날부터 새 구간까지 섞는다 (그 전 날짜의 길은 예전 모양 그대로)
+    RANDOM: 20300000,    // 길 번호가 이보다 크면 날짜가 아니라 랜덤 길 (20991231까지)
   };
   const BIT = { land: 1, car: 2, rider: 4, thing: 8 };
 
@@ -90,22 +92,75 @@
       add(16, 0); add(16.2, -4.5); add(33.8, -4.5); add(34, 0); add(50, 0);
       thing({ t: "bridge", x: 16, y: 0, w: 18, n: 18 });
     },
+    // ── 아래 8개는 오늘의 길(NEW_ROAD부터)과 랜덤 길에만 나온다 ──
+    washboard(r, add, thing, d) { // 빨래판 길: 잔물결이 끝없이. 작은 바퀴는 덜덜거리다 멈춘다
+      const h = 0.14 + d * 0.22, w = 0.7 + r() * 0.3;
+      for (let x = 5; x < 46; x += w * 2) { add(x, 0); add(x + w, h * (0.7 + r() * 0.6)); }
+      add(47.5, 0); add(50, 0);
+    },
+    ledges(r, add, thing, d) { // 축대: 한 칸씩 뛰어내린다
+      let x = 6, y = 0; add(x, 0);
+      while (x < 42) { y -= 1 + r() * 0.4 + d * 1.1; add(x + 0.05, y); x += 6 + r() * 2.5; add(x, y); }
+      add(50, y);
+    },
+    valley(r, add, thing, d) { // 골짜기: 내려간 힘으로 올라온다
+      const h = 6 + r() * 2 + d * 4;
+      for (let x = 5; x <= 48; x++) add(x, -h * sq(DMath.sin(((x - 5) / 43) * Math.PI)));
+      add(50, 0);
+    },
+    logs(r, add, thing, d) { // 통나무: 밟으면 굴러간다
+      let x = 8;
+      add(5, 0);
+      while (x < 44) {
+        const s = 0.26 + r() * 0.1 + d * 0.16;
+        add(x - s * 1.5, 0); add(x - s * 0.5, -0.12); add(x + s * 0.5, -0.12); add(x + s * 1.5, 0);
+        thing({ t: "log", x, y: s - 0.11, s });
+        x += 5 + r() * 2.5;
+      }
+      add(50, 0);
+    },
+    jumps(r, add, thing, d) { // 점프대: 느리면 못 넘고 앞에 떨어진다
+      let x = 6;
+      while (x < 40) {
+        const h = 0.7 + r() * 0.3 + d * 0.5, w = 4.5 + r();
+        for (let i = 0; i <= 6; i++) add(x + (w * i) / 6, h * sq(i / 6));
+        add(x + w + 0.05, 0); x += w + 6 + r() * 2;
+      }
+      add(50, 0);
+    },
+    dunes(r, add, thing, d) { // 모래 언덕: 미끄러운 언덕이 이어진다
+      const h = 1.1 + d * 0.9, a = 3 + Math.floor(r() * 2);
+      for (let x = 1; x <= 50; x++) add(x, h * (1 - DMath.cos((x / 50) * Math.PI * 2 * a)) * (0.75 + 0.25 * DMath.sin(x * 0.7)));
+    },
+    seesaw(r, add, thing, d) { // 시소: 가운데를 넘어가면 쿵 내려간다
+      add(50, 0);
+      for (const x of [11, 25, 39]) { const h = 0.6 + r() * 0.2 + d * 0.4; thing({ t: "seesaw", x: x + r(), y: h, h, w: 8 }); }
+    },
+    balls(r, add, thing, d) { // 공 웅덩이: 공을 헤치고 나간다
+      const h = 0.8 + d * 0.5;
+      for (const x of [6, 28]) {
+        add(x, 0); add(x + 2.5, -h); add(x + 13, -h); add(x + 16, 0);
+        for (let i = 0; i < 14; i++) thing({ t: "ball", x: x + 3 + (i % 10) * 1.02 + (i > 9 ? 1.5 : 0), y: -h + 0.46 + (i > 9 ? 0.86 : 0), s: 0.36 + r() * 0.08 });
+      }
+      add(50, 0);
+    },
     mountain(r, add, thing, d) { // 마지막 산
       for (let x = 1; x <= 36; x++) add(x, 18.5 * smooth(x / 36) + DMath.sin(x * 1.7) * 0.2);
       for (let x = 37; x <= 50; x++) add(x, 18.5 - 1.6 * smooth((x - 36) / 14));
     },
   };
-  const FRICTION = { ice: 0.16 };
+  const FRICTION = { ice: 0.16, dunes: 0.5 };
   const ORDER = ["alley", "bumps", "climb", "tunnel", "stairs", "ice", "walls", "pits", "bridge", "mountain"];
+  const MORE = ["washboard", "ledges", "valley", "logs", "jumps", "dunes", "seesaw", "balls"];
 
-  // day = 0: 정해진 길 / 20261222 같은 날짜: 오늘의 길 (구간 순서와 모양이 바뀐다)
+  // day = 0: 정해진 길 / 20261222 같은 날짜: 오늘의 길 (구간 종류·순서·모양이 바뀐다) / C.RANDOM보다 크면: 랜덤 길
   function makeCourse(day) {
     const r = rng(day || 5);
     let order = ORDER.slice();
     if (day) {
-      const mid = order.slice(1, -1);
+      const mid = order.slice(1, -1); if (day >= C.NEW_ROAD) mid.push(...MORE);
       for (let i = mid.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [mid[i], mid[j]] = [mid[j], mid[i]]; }
-      order = ["alley", ...mid, "mountain"];
+      order = ["alley", ...mid.slice(0, 8), "mountain"]; // 새 길은 16종 중 8개만 뽑힌다
     }
     const q = (v) => Math.round(v * 1000) / 1000;
     const zones = [], things = [], pts = [[-30, 9], [-14, 5], [-9, 0.6], [-6, 0], [0, 0]];
@@ -259,6 +314,16 @@
           const b = w.createDynamicBody(V(t.x, t.y));
           b.createFixture(new pl.Box(t.s, t.s), { density: 0.4, friction: 0.5, filterCategoryBits: BIT.thing });
           b.setAwake(false); this.things.push({ b, t: "box", s: t.s });
+        } else if (t.t === "log" || t.t === "ball") {
+          const b = w.createDynamicBody({ position: V(t.x, t.y), angularDamping: 0.8, linearDamping: 0.1 });
+          b.createFixture(new pl.Circle(V(0, 0), t.s), t.t === "log" ? { density: 1.2, friction: 0.7, filterCategoryBits: BIT.thing } : { density: 0.12, friction: 0.3, restitution: 0.4, filterCategoryBits: BIT.thing });
+          b.setAwake(false); this.things.push({ b, t: t.t, s: t.s });
+        } else if (t.t === "seesaw") { // 왼쪽이 조금 무거워서 혼자 있으면 늘 왼쪽 끝이 바닥에 닿아 있다
+          const a = DMath.atan2(t.h, t.w / 2), b = w.createDynamicBody({ position: V(t.x, t.y), angle: a, angularDamping: 1.5 });
+          b.createFixture(new pl.Box(t.w / 2, 0.08), { density: 1.5, friction: 0.9, filterCategoryBits: BIT.land, filterMaskBits: BIT.car | BIT.rider | BIT.thing });
+          b.createFixture(new pl.Circle(V(-t.w / 2 + 0.3, 0), 0.08), { density: 12, friction: 0.9, filterCategoryBits: BIT.land, filterMaskBits: BIT.car | BIT.rider | BIT.thing });
+          w.createJoint(new pl.RevoluteJoint({ enableLimit: true, lowerAngle: -a, upperAngle: a, referenceAngle: 0 }, land, b, V(t.x, t.y)));
+          this.things.push({ b, t: "seesaw", s: t.w / 2, h: t.h, x: t.x, y: t.y });
         } else {
           const pw = t.w / t.n; let prev = land;
           for (let i = 0; i <= t.n; i++) {
@@ -343,5 +408,5 @@
     get stuck() { return this.done ? 1 : (this.n - this.markN) / C.STUCK; }
   }
 
-  return { C, ORDER, makeCourse, heightAt, Run, encode, decode, simplify, toStroke, strokeLen, inkUsed, center, roundness, closed };
+  return { C, ORDER, MORE, makeCourse, heightAt, Run, encode, decode, simplify, toStroke, strokeLen, inkUsed, center, roundness, closed };
 });

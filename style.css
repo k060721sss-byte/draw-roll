@@ -19,8 +19,6 @@ button { border: 0; background: none; touch-action: manipulation; }
 .foot { margin: auto auto 0; width: 100%; max-width: 440px; display: grid; gap: 10px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-.three { grid-template-columns: 1.1fr .8fr 1.1fr; } .three .btn { padding: 6px 4px; }
-
 .pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--paper); border: 3px solid var(--ink); font-size: 16px; line-height: 1; white-space: nowrap; }
 .side { display: inline-flex; gap: 8px; }
 .pill.flat { background: var(--ink); color: #fff; }
