@@ -1,9 +1,9 @@
-// 사용: FONTS=<Jua.ttf, BagelFatOne.ttf 폴더> OUT=<폴더> [STILL=1] [SEG=0,3] node tools/shorts/shoot.js
+// 사용: FONTS=<Jua.ttf, BagelFatOne.ttf 폴더> OUT=<폴더> [STILL=1] [SEG=0,3] [VLANG=en] node tools/shorts/shoot.js
 const http = require("http"), fs = require("fs"), path = require("path"), { spawn } = require("child_process"), { chromium } = require("playwright");
 const ROOT = path.resolve(__dirname, "../.."), OUT = process.env.OUT, FONTS = process.env.FONTS, STILL = !!process.env.STILL; fs.mkdirSync(OUT, { recursive: true });
 const srv = http.createServer((q, r) => { const u = q.url.split("?")[0], p = u.startsWith("/font/") ? path.join(FONTS, path.basename(u)) : path.join(ROOT, path.normalize(u)); fs.readFile(p, (e, d) => { r.writeHead(e ? 404 : 200, { "content-type": { ".html": "text/html", ".js": "text/javascript" }[path.extname(p)] || "application/octet-stream" }); r.end(e ? "" : d); }); });
 srv.listen(0, async () => {
-  const b = await chromium.launch(), url = `http://localhost:${srv.address().port}/tools/shorts/render.html`;
+  const b = await chromium.launch(), url = `http://localhost:${srv.address().port}/tools/shorts/render.html?lang=${process.env.VLANG || "ko"}`;
   const first = await b.newPage(); await first.goto(url); const n = await first.evaluate(() => EDL.length); await first.close();
   const todo = process.env.SEG ? process.env.SEG.split(",").map(Number) : [...Array(n).keys()];
   await Promise.all([0, 1, 2, 3].map(async () => {
