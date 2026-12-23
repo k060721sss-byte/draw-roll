@@ -1,7 +1,7 @@
 // 그린 대로 굴러감: 화면 흐름 (처음 → 그리기 → 굴리기 → 결과), 저장, 도전장, 소리
 (function () {
   const S = Sim, { C } = S, $ = (id) => document.getElementById(id), t = window.tr;
-  const cv = $("c"), g = cv.getContext("2d"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const cv = $("c"), g = cv.getContext("2d");
   const f = (s, o) => t(s).replace(/\{(\w+)\}/g, (_, k) => o[k]);
 
   const ZONE = { alley: "동네 골목", bumps: "과속방지턱 단지", climb: "오르막", tunnel: "굴다리", stairs: "계단", ice: "빙판", walls: "상자 골목", pits: "구덩이", bridge: "흔들다리", mountain: "마지막 산",
@@ -396,7 +396,7 @@
     else if (run) { const b = run.body.getPosition(); tz = W > H ? Math.min(W / 24, H / 11) : W / 13.5; tx = b.x + (W / tz) * 0.16; ty = b.y + (H / tz) * (low() ? -0.1 : screen === "title" ? 0.03 : W > H ? 0.08 : 0.02); }
     const k = screen === "draw" ? 1 : 1 - Math.pow(0.002, dt);
     if (tz) { const jump = Math.abs(tx - cam.x) > 40 || screen === "draw"; cam.x += (tx - cam.x) * (jump ? 1 : Math.min(1, k * 1.6)); cam.y += (ty - cam.y) * (jump ? 1 : k); cam.z += (tz - cam.z) * (jump && screen === "title" ? 1 : k); }
-    shake *= 0.85; const sx = calm ? 0 : (Math.random() - 0.5) * shake;
+    shake *= 0.85; const sx = (Math.random() - 0.5) * shake;
     draw({ ...cam, x: cam.x + sx, y: cam.y + sx });
   }
 
