@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:"Jua";src:url(/font/Jua.ttf)}@font-face{font-family:"Bagel Fat One";src:url(/font/BagelFatOne.ttf)}body{margin:0}</style>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="/dmath.js"></script><script src="/planck.min.js"></script><script src="/sim.js"></script><script src="/art.js"></script><script src="edl1.js"></script>
+<script>
+// 1편 표지. cover("shorts" | "reels", "ko" | "en"). 차 자세는 실제 주행(1번째 차가 뒤집히는 순간)을 멈춘 것
+const TXT = { shorts: { ko: ["기사님", "괜찮으세요?"], en: ["Driver,", "you okay?"] }, reels: { ko: ["네모 바퀴", "500m", "저 내릴게요"], en: ["Square wheels", "500m", "I quit."] } };
+window.cover = async (kind, lang, step) => {
+  await Promise.all(['40px "Jua"', '40px "Bagel Fat One"'].map((f) => document.fonts.load(f, "가A")));
+  const S = Sim, INK = Art.INK, g = c.getContext("2d"), W = 1080, H = 1920, co = S.makeCourse(0), e = EDL[0], d = S.decode(e.code), run = new S.Run(d.car, co, d.kicks), sk = Art.skin(d.car);
+  while (run.n < step) run.step(); run.touch = -99; // 놀란 얼굴
+  const r = run.rider.getPosition(), reel = kind === "reels", z = reel ? 185 : 215, fx = reel ? 470 : 470, fy = reel ? 1180 : 1150; // 운전자가 놓일 화면 위치
+  const cam = { x: r.x + (W / 2 - fx) / z, y: r.y + (fy - H / 2) / z, z, w: W, h: H };
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  Art.scene(g, cam, { ...co, zones: co.zones }, null, { zoneName: () => "", best: 0, world(q) {
+    q.save(); q.fillStyle = "rgba(255,255,255,.38)"; q.translate(r.x, r.y); for (let i = 0; i < 18; i++) { q.rotate(Math.PI / 9); q.beginPath(); q.moveTo(0, 0); q.lineTo(9, -0.55); q.lineTo(9, 0.55); q.fill(); } q.restore();
+    Art.drawRun(q, run, sk);
+    // 표지에서는 얼굴이 보여야 해서 운전자만 크게 덧그린다
+    const k = 2.3, big = { body: { getPosition: () => r, getAngle: () => 0 }, rider: { getPosition: () => ({ x: 0, y: 0 }), getAngle: () => run.rider.getAngle() }, wheels: [], riderOn: true, n: 99, touch: 0, flipN: 0 };
+    q.save(); q.translate(r.x, r.y); q.scale(k, k); Art.drawRun(q, big, { body: [], wheels: [] }); q.restore();
+  } });
+  const put = (s, x, y, size, col, max) => { g.font = `${size}px "Bagel Fat One"`; size *= Math.min(1, (max || 940) / g.measureText(s).width); g.font = `${size}px "Bagel Fat One"`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.strokeStyle = INK; g.lineWidth = size * 0.15; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
+  const t = TXT[kind][lang];
+  if (!reel) { put(t[0], W / 2, 350, 220, "#fff"); put(t[1], W / 2, 570, 220, "#ffe14a"); }
+  else { // 3:4로 잘려도(세로 240~1680) 글자가 다 남게
+    put(t[0], W / 2, 385, 215, "#ffe14a"); put(t[1], W / 2, 600, 215, "#fff");
+    g.fillStyle = "#fff"; g.strokeStyle = INK; g.lineWidth = 12; g.lineJoin = "round"; g.beginPath(); g.roundRect(60, 745, 520, 190, 75); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(280, 931); g.lineTo(380, 1020); g.lineTo(390, 931); g.stroke(); g.fill(); g.fillRect(286, 915, 98, 20);
+    g.font = '100px "Jua"'; g.fillStyle = INK; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t[2], 320, 845);
+  }
+  return c.toDataURL("image/png").slice(22);
+};
+</script>
