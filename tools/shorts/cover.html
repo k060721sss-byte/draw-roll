@@ -4,7 +4,7 @@
 <script src="/dmath.js"></script><script src="/planck.min.js"></script><script src="/sim.js"></script><script src="/art.js"></script><script src="edl1.js"></script>
 <script>
 // 1편 표지. cover("shorts" | "reels", "ko" | "en"). 차 자세는 실제 주행(1번째 차가 뒤집히는 순간)을 멈춘 것
-const TXT = { shorts: { ko: ["기사님", "괜찮으세요?"], en: ["Driver,", "you okay?"] }, reels: { ko: ["네모 바퀴", "500m", "저 내릴게요"], en: ["Square wheels", "500m", "I quit."] } };
+const TXT = { shorts: { ko: ["네모바퀴로", "집가기"], en: ["Going home on", "square wheels"] }, reels: { ko: ["네모바퀴로", "집가기", "저 내릴게요"], en: ["Going home on", "square wheels", "I quit."] } };
 window.cover = async (kind, lang, step) => {
   await Promise.all(['40px "Jua"', '40px "Bagel Fat One"'].map((f) => document.fonts.load(f, "가A")));
   const S = Sim, INK = Art.INK, g = c.getContext("2d"), W = 1080, H = 1920, co = S.makeCourse(0), e = EDL[0], d = S.decode(e.code), run = new S.Run(d.car, co, d.kicks), sk = Art.skin(d.car);
@@ -21,9 +21,9 @@ window.cover = async (kind, lang, step) => {
   } });
   const put = (s, x, y, size, col, max) => { g.font = `${size}px "Bagel Fat One"`; size *= Math.min(1, (max || 940) / g.measureText(s).width); g.font = `${size}px "Bagel Fat One"`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.strokeStyle = INK; g.lineWidth = size * 0.15; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
   const t = TXT[kind][lang];
-  if (!reel) { put(t[0], W / 2, 350, 220, "#fff"); put(t[1], W / 2, 570, 220, "#ffe14a"); }
+  if (!reel) { put(t[0], W / 2, 350, 220, lang === "ko" ? "#ffe14a" : "#fff"); put(t[1], W / 2, 570, 220, lang === "ko" ? "#fff" : "#ffe14a"); }
   else { // 3:4로 잘려도(세로 240~1680) 글자가 다 남게
-    put(t[0], W / 2, 385, 215, "#ffe14a"); put(t[1], W / 2, 600, 215, "#fff");
+    put(t[0], W / 2, 385, 215, lang === "ko" ? "#ffe14a" : "#fff"); put(t[1], W / 2, 600, 215, lang === "ko" ? "#fff" : "#ffe14a");
     g.fillStyle = "#fff"; g.strokeStyle = INK; g.lineWidth = 12; g.lineJoin = "round"; g.beginPath(); g.roundRect(60, 745, 520, 190, 75); g.fill(); g.stroke();
     g.beginPath(); g.moveTo(280, 931); g.lineTo(400, 1060); g.lineTo(390, 931); g.stroke(); g.fill(); g.fillRect(286, 915, 98, 20);
     g.font = '100px "Jua"'; g.fillStyle = INK; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t[2], 320, 845);
