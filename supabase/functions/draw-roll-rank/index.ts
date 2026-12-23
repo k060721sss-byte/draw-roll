@@ -3,10 +3,10 @@
 // 받는 것: { day }                          → 순위표
 //          { day, pid }                     → 순위표 + 내 순위
 //          { pid, name, code, steps }       → 기록 올리기 + 순위표
-// 물리는 게임과 같은 파일을 쓴다. sim.js·dmath.js·planck.min.js를 바꾸면 이 함수도 다시 배포할 것 (배포할 때 파일이 묶인다)
-import "https://5bunman.kr/draw-roll/dmath.js";
-import "https://5bunman.kr/draw-roll/planck.min.js";
-import "https://5bunman.kr/draw-roll/sim.js";
+// 물리는 게임과 같은 파일을 커밋 번호로 고정해서 쓴다. sim.js·dmath.js·planck.min.js를 바꾸면 아래 번호를 새 커밋으로 고치고 다시 배포할 것
+import "https://raw.githubusercontent.com/k060721sss-byte/draw-roll/1cf8d788cc980912156dbce738dbe42ec4f2cc8a/dmath.js";
+import "https://raw.githubusercontent.com/k060721sss-byte/draw-roll/1cf8d788cc980912156dbce738dbe42ec4f2cc8a/planck.min.js";
+import "https://raw.githubusercontent.com/k060721sss-byte/draw-roll/1cf8d788cc980912156dbce738dbe42ec4f2cc8a/sim.js";
 
 // deno-lint-ignore no-explicit-any
 const S = (globalThis as any).Sim, V = 3; // V = 지금 규칙의 그림 코드 버전
@@ -52,7 +52,8 @@ function check(d: any, steps: number): "ok" | "fake" | "unknown" {
   const t0 = performance.now(), run = new S.Run(d.car, S.makeCourse(d.day), d.kicks);
   while (!run.done) {
     run.step();
-    if (run.n % 60 === 0 && performance.now() - t0 > BUDGET) return "unknown";
+    if (run.n >= steps && !run.done) return "fake"; // 말한 시간이 됐는데 아직 못 갔다. 터무니없이 빠른 거짓말은 여기서 바로 걸린다
+    if (run.n % 60 === 0 && performance.now() - t0 > BUDGET) { console.log("unknown", run.n, "/", steps); return "unknown"; }
   }
   return run.finished && run.n === steps ? "ok" : "fake";
 }

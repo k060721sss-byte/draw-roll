@@ -259,12 +259,17 @@
     if (!store.pid) { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128; const h = [...b].map((v) => v.toString(16).padStart(2, "0")).join(""); store.pid = [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join("-"); save(); }
     return store.pid;
   }
-  async function rankCall(body) {
-    const stop = new AbortController(), T = setTimeout(() => stop.abort(), 12000);
-    try {
-      const res = await fetch(RANK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: stop.signal }), out = await res.json();
-      if (!res.ok || !Array.isArray(out.top)) throw new Error(out.error); return out;
-    } finally { clearTimeout(T); }
+  async function rankCall(body) { // 서버가 바쁘면 중간에 꺼질 때가 있다 (계산 한도). 이유를 말해 준 거절이 아니면 두 번 더 해 본다
+    for (let n = 0; ; n++) {
+      const stop = new AbortController(), T = setTimeout(() => stop.abort(), 12000); let why = "";
+      try {
+        const res = await fetch(RANK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: stop.signal }), out = await res.json();
+        if (res.ok && Array.isArray(out.top)) return out;
+        if (res.status < 500) why = out.error || "bad";
+      } catch (e) { if (e.name === "AbortError") why = "slow"; } finally { clearTimeout(T); }
+      if (why || n === 2) throw new Error(why);
+      await new Promise((r) => setTimeout(r, 700 * (n + 1)));
+    }
   }
   function paintRank() {
     const ask = screen === "result" && canRank(), d = rankData, ol = $("rankList"); ol.textContent = "";

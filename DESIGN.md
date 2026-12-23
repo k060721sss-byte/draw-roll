@@ -34,8 +34,8 @@ _2026-12-22 · 주소 `/draw-roll/` · AI 호출 없음, 계산은 전부 브라
 | `supabase/draw_roll_rank.sql` | 랭킹 표. Supabase SQL Editor에서 한 번 실행 |
 | `supabase/functions/draw-roll-rank/` | 랭킹 서버. 배포 이름 `draw-roll-rank`, Verify JWT 끔 |
 
-- 랭킹 서버는 받은 기록을 1초까지만 다시 굴려 본다. 가짜면 거절, 다 못 보면 `checked = false`로 저장한다 (복잡한 그림은 5초쯤 걸려서 Supabase 한도 2초를 넘는다).
-- **`sim.js`·`dmath.js`·`planck.min.js`를 바꾸면 사이트에 올린 뒤 랭킹 서버도 다시 배포할 것.** 안 하면 정상 기록이 거절된다. 코드 버전을 올릴 때는 서버의 `V`도 같이.
+- 랭킹 서버는 받은 기록을 1초까지만 다시 굴려 본다 (Supabase 계산 한도가 2초). 말한 시간 안에 도착 못 하면 거절, 1초 안에 다 못 보면 `checked = false`로 받아 준다. 실제 서버는 느려서 긴 기록은 대부분 `false`다. 의심스러우면 표의 `code`를 `sim.js`로 끝까지 굴려 보고 지운다.
+- **`sim.js`·`dmath.js`·`planck.min.js`를 바꾸면 랭킹 서버 `index.ts` 위쪽의 커밋 번호를 새 것으로 고치고 다시 배포할 것.** 안 하면 정상 기록이 거절된다. 코드 버전을 올릴 때는 서버의 `V`도 같이.
 - 도전장 = 주소 뒤 `#c=그림코드`. 그림·길·발차기 시점만 담고, 받은 쪽에서 다시 굴려 같은 결과를 낸다.
 - **`C`나 `ZONES`를 바꾸면 예전 도전장과 최고 기록의 결과도 달라진다.** 크게 바꿀 때는 코드 첫 숫자(버전)와 `store.v`를 올릴 것 (지금 3).
 - 배너 원본: `art/banner-draw-roll.html` (`?lang=en`은 영어판)
