@@ -16,7 +16,7 @@ window.cover = async (kind, lang, step) => {
     q.save(); q.fillStyle = "rgba(255,255,255,.38)"; q.translate(r.x, r.y); for (let i = 0; i < 18; i++) { q.rotate(Math.PI / 9); q.beginPath(); q.moveTo(0, 0); q.lineTo(9, -0.55); q.lineTo(9, 0.55); q.fill(); } q.restore();
     Art.drawRun(q, run, sk);
     // 표지에서는 얼굴이 보여야 해서 운전자만 크게 덧그린다
-    const k = 2.3, big = { body: { getPosition: () => r, getAngle: () => 0 }, rider: { getPosition: () => ({ x: 0, y: 0 }), getAngle: () => run.rider.getAngle() }, wheels: [], riderOn: true, n: 99, touch: 0, flipN: 0 };
+    const k = 1.6, big = { body: { getPosition: () => r, getAngle: () => 0 }, rider: { getPosition: () => ({ x: 0, y: 0 }), getAngle: () => run.rider.getAngle() }, wheels: [], riderOn: true, n: 99, touch: 0, flipN: 0 };
     q.save(); q.translate(r.x, r.y); q.scale(k, k); Art.drawRun(q, big, { body: [], wheels: [] }); q.restore();
   } });
   const put = (s, x, y, size, col, max) => { g.font = `${size}px "Bagel Fat One"`; size *= Math.min(1, (max || 940) / g.measureText(s).width); g.font = `${size}px "Bagel Fat One"`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.strokeStyle = INK; g.lineWidth = size * 0.15; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
@@ -25,7 +25,7 @@ window.cover = async (kind, lang, step) => {
   else { // 3:4로 잘려도(세로 240~1680) 글자가 다 남게
     put(t[0], W / 2, 385, 215, "#ffe14a"); put(t[1], W / 2, 600, 215, "#fff");
     g.fillStyle = "#fff"; g.strokeStyle = INK; g.lineWidth = 12; g.lineJoin = "round"; g.beginPath(); g.roundRect(60, 745, 520, 190, 75); g.fill(); g.stroke();
-    g.beginPath(); g.moveTo(280, 931); g.lineTo(380, 1020); g.lineTo(390, 931); g.stroke(); g.fill(); g.fillRect(286, 915, 98, 20);
+    g.beginPath(); g.moveTo(280, 931); g.lineTo(400, 1060); g.lineTo(390, 931); g.stroke(); g.fill(); g.fillRect(286, 915, 98, 20);
     g.font = '100px "Jua"'; g.fillStyle = INK; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t[2], 320, 845);
   }
   return c.toDataURL("image/png").slice(22);
