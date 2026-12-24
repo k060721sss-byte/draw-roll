@@ -81,7 +81,7 @@
     document.title = t("그린 대로 굴러감") + " · " + t("5분만");
     $("langBtn").textContent = LANG === "ko" ? "EN" : "KR";
     $("copy").textContent = t(bad ? "도전장이 구겨져서 못 읽었습니다." : friend ? "친구가 도전장을 보냈다." : "바퀴는 네모여도 된다.");
-    $("startVs").hidden = !friend; $("pick").hidden = !!friend; $("dayName").textContent = dayText(today());
+    $("start").textContent = t(friend ? "이기러 가기" : "그리기"); $("startDay").textContent = dayText(today());
     $("dexN").textContent = store.dex.length + "/" + DEX.length;
     document.querySelectorAll(".mute").forEach((b) => { b.textContent = store.mute ? "🔇" : "🔊"; });
     if (screen === "draw") paintDraw();
@@ -424,8 +424,7 @@
 
   // ── 버튼 ──
   const on = (id, fn) => $(id).addEventListener("click", fn);
-  on("startVs", () => { setDay(friend.day); enter(); });
-  on("start", () => { setDay(0); enter(); });
+  on("start", () => { setDay(friend ? friend.day : 0); enter(); });
   on("startDay", () => { setDay(today()); enter(); });
   function enter() { sound(); const c = store.car && S.decode(store.car); car = c ? c.car : blank(); tool = "body"; show("draw"); }
   on("drawBack", () => show("title"));

@@ -2,7 +2,7 @@
 Object.assign(window.EN, {
   "5분만": "5bunman", "← 5분만": "← 5bunman", "그린 대로 굴러감": "Rolls As Drawn", "그린 대로": "Rolls", "굴러감": "As Drawn",
   "바퀴는 네모여도 된다.": "Wheels can be square.", "친구가 도전장을 보냈다.": "A friend has challenged you.",
-  "길을 고르고 차를 그리세요": "Pick a road, then draw a car", "늘 같은 길": "Always the same", "매일 바뀌는 길": "New road every day", "이기러 가기": "Go beat it", "오늘의 길": "Today's road", "오늘의 길 {d}": "Today's road {d}", "랜덤 길": "Random road", "면허증": "Licenses", "닫기": "Close",
+  "그리기": "Draw", "이기러 가기": "Go beat it", "오늘의 길": "Today's road", "오늘의 길 {d}": "Today's road {d}", "랜덤 길": "Random road", "면허증": "Licenses", "닫기": "Close",
   "← 처음": "← Back", "집까지 500m": "500m to home", "몸통": "Body", "바퀴": "Wheel", "한 줄 취소": "Undo", "다 지우기": "Clear", "굴리기": "Roll", "잉크": "Ink",
   "운전자를 태울 몸통을 그리세요": "Draw a body to carry the driver", "이제 바퀴를 누르고 바퀴를 그리세요": "Now tap Wheel and draw some wheels", "바퀴는 아무 모양이나 됩니다": "Wheels can be any shape",
   "잉크를 다 썼습니다": "Out of ink", "다 그렸으면 굴리세요": "Done? Roll it", "바퀴는 여섯 개까지입니다": "Six wheels is the limit",
