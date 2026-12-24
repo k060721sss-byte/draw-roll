@@ -52,7 +52,11 @@
   let run = null, ghost = null, gskin = null, friend = null, ending = 0, drop = 0, speed = 1, demoI = 0, slow = 0, last = null;
   let W = 0, H = 0, dpr = 1; const cam = { x: 0, y: 2, z: 40, w: 0, h: 0 };
   let live = null, dragRider = false, sparks = [], shake = 0;
-  { const c = store.car && S.decode(store.car); if (c) { car = c.car; skin = Art.skin(car); } }
+  // 봇 막기: 선마다 손이 지나간 자리와 시간을 같이 둔다 (서버의 human.mjs가 본다). 이게 없던 때 그린 그림은 랭킹에 못 올린다
+  let ink = [], pass = null, auto = !!navigator.webdriver;
+  const byHand = () => ink.length === car.strokes.length && ink.every(Boolean), trust = (e) => { if (e && e.isTrusted === false) auto = true; };
+  function load() { const c = store.car && S.decode(store.car); car = c ? c.car : blank(); ink = Array.isArray(store.ink) && store.ink.length === car.strokes.length ? store.ink.slice() : car.strokes.map(() => null); }
+  load(); skin = Art.skin(car);
 
   // 처음 화면에서 굴러가는 차: 네모, 달걀, 다섯 바퀴, 큰 바퀴
   const DEMO = ["AQAAAAB9bAADAAUqMtAy0FgqWCoygAVcPio_KQ1cDFw-gAXRPp4_ng3QDNE-", "AQAAAAB9bAADAAUqMtAy0FgqWCoygBloKmcwYzddPFVATENDRDlDMEAoPCI3HjAdKh4jIh0oFzATORBDD0wQVRNdF2MdZyNoKoAZ3SrcMNg30jzKQMFDt0SuQ6VAnTyXN5MwkiqTI5cdnRelE64Qtw_BEMoT0hfYHdwj3So", "AQAAAAB9UwAGAAIqP9A_gBNBKj8yOzg1Pi5AJkAePhg4FDITKhQiGBseFiYTLhM1FjsbPyJBKoATaippMmU4Xz5XQE9ASD5COD4yPCo-IkIbSBZPE1cTXxZlG2kiaiqAE5QqkzKPOIg-gUB5QHI-azhnMmYqZyJrG3IWeROBE4gWjxuTIpQqgBO-KrwyuDiyPqtAo0CbPpU4kTKQKpEilRubFqMTqxOyFrgbvCK-KoAT5yrmMuI43D7UQMxAxT6_OLsyuSq7Ir8bxRbME9QT3BbiG-Yi5yo", "AQAAAAB9UwADAAIqP9A_gB1sNmtBZ0xhVVpdUGNFZzpoL2clYxtdE1UNTApBCDYKKw0gExcbDyUJLwU6BEUFUAlaD2EXZyBrK2w2gB3uNuxB6UzjVdtd0WPHZ7xosGemY5xdlFWOTItBijaLK44glBecD6YJsAW8BMcF0QnbD-MX6SDsK-42"];
@@ -97,7 +101,7 @@
     const n = car.strokes.length, wh = car.strokes.filter((s) => s.w).length;
     $("courseName").textContent = kind(day) === "daily" ? dayText(day) : t(ROAD[kind(day)] || (day === fixed() ? "집까지 500m" : "집까지 500m (2026)"));
     $("toolBody").setAttribute("aria-pressed", tool === "body"); $("toolWheel").setAttribute("aria-pressed", tool === "wheel");
-    $("guide").textContent = t(!n && tool === "body" ? "운전자를 태울 몸통을 그리세요" : !wh ? (tool === "body" ? "이제 바퀴를 누르고 바퀴를 그리세요" : "바퀴는 아무 모양이나 됩니다") : S.inkUsed(car) > C.INK - 0.3 ? "잉크를 다 썼습니다" : "다 그렸으면 굴리세요");
+    $("guide").textContent = t(!n && tool === "body" ? "운전자를 태울 몸통을 그리세요" : !wh ? (tool === "body" ? "이제 바퀴를 누르고 바퀴를 그리세요" : "바퀴는 아무 모양이나 됩니다") : S.inkUsed(car) > C.INK - 0.3 ? "잉크를 다 썼습니다" : byHand() ? "다 그렸으면 굴리세요" : "예전 그림이라 랭킹에는 못 올립니다. 새로 그리면 올릴 수 있습니다");
     $("undo").disabled = $("clear").disabled = !n;
     $("inkBar").style.transform = `scaleX(${Math.max(0, 1 - S.inkUsed(car) / C.INK)})`;
     const rv = $("rival"); rv.textContent = "";
@@ -119,27 +123,27 @@
     return { x: 0, y: (H / 2 - bot) / z, z };
   }
   const toPad = (e) => { const p = padCam(); return [(e.clientX - W / 2) / p.z + C.PAD_W / 2, (H / 2 - e.clientY) / p.z + p.y]; };
-  const clampPad = ([x, y]) => [Math.max(0.1, Math.min(C.PAD_W - 0.1, x)), Math.max(0.1, Math.min(C.PAD_H - 0.1, y))];
+  const clampPad = ([x, y]) => [Math.max(0.1, Math.min(C.PAD_W - 0.1, x)), Math.max(0.1, Math.min(C.PAD_H - 0.1, y))].map((v) => Math.round(v * 1000) / 1000);
 
   cv.addEventListener("pointerdown", (e) => {
-    if (screen !== "draw" || live || dragRider || e.button) return;
+    if (screen !== "draw" || live || dragRider || e.button) return; trust(e);
     const p = toPad(e); if (p[0] < -0.3 || p[0] > C.PAD_W + 0.3 || p[1] < -0.3 || p[1] > C.PAD_H + 0.3) return;
     try { cv.setPointerCapture(e.pointerId); } catch (_) {}
     if (Math.hypot(p[0] - car.rider[0] * C.U, p[1] - car.rider[1] * C.U) < 0.4) { dragRider = e.pointerId + 1; return; }
     const wh = car.strokes.filter((s) => s.w).length;
     if (tool === "wheel" && wh >= C.MAX_WHEELS) return void ($("guide").textContent = t("바퀴는 여섯 개까지입니다"));
     if (C.INK - S.inkUsed(car) < 0.3 || car.strokes.length >= C.MAX_STROKES) return void ($("guide").textContent = t("잉크를 다 썼습니다"));
-    live = { id: e.pointerId, w: tool === "wheel", pts: [clampPad(p)], len: 0, left: C.INK - S.inkUsed(car) };
+    live = { id: e.pointerId, w: tool === "wheel", pts: [clampPad(p)], at: [0], t0: e.timeStamp, len: 0, left: C.INK - S.inkUsed(car) };
   });
   cv.addEventListener("pointermove", (e) => {
     if (dragRider === e.pointerId + 1) {
       const p = toPad(e); car.rider = [Math.max(20, Math.min(230, Math.round(p[0] / C.U))), Math.max(20, Math.min(188, Math.round(p[1] / C.U)))]; skin = Art.skin(car); return;
     }
-    if (!live || live.id !== e.pointerId) return;
+    if (!live || live.id !== e.pointerId) return; trust(e);
     for (const q of e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]) {
       const p = clampPad(toPad(q)), a = live.pts[live.pts.length - 1], d = Math.hypot(p[0] - a[0], p[1] - a[1]);
       if (d < 0.05 || live.len + d > live.left) continue;
-      live.pts.push(p); live.len += d;
+      live.pts.push(p); live.len += d; live.at.push(Math.max(live.at[live.at.length - 1], Math.round(q.timeStamp - live.t0) || 0));
     }
     $("inkBar").style.transform = `scaleX(${Math.max(0, (live.left - live.len) / C.INK)})`;
   });
@@ -147,11 +151,11 @@
     if (dragRider === e.pointerId + 1) { dragRider = false; keep(); return; }
     if (!live || live.id !== e.pointerId) return;
     const l = live; live = null;
-    if (l.len > 0.25) { car.strokes.push(S.toStroke(l.pts, l.w)); keep(); }
+    if (l.len > 0.25) { car.strokes.push(S.toStroke(l.pts, l.w)); ink.push(l.pts.flatMap((p, i) => [Math.round(p[0] * 1000), Math.round(p[1] * 1000), l.at[i]])); keep(); }
     paintDraw();
   }
   cv.addEventListener("pointerup", lift); cv.addEventListener("pointercancel", lift);
-  const keep = () => { store.car = S.encode(car, 0, []); save(); };
+  const keep = () => { store.car = S.encode(car, 0, []); store.ink = ink; save(); };
 
   // ── 굴리기 ──
   function roll() {
@@ -160,7 +164,7 @@
     const g0 = rivalOn() || (best() && S.decode(best().code)); ghost = null;
     if (g0) { ghost = new S.Run(g0.car, course, g0.kicks); gskin = Art.skin(g0.car); }
     $("roadGhost").hidden = !ghost; $("roadGhost").style.display = ghost ? "" : "none";
-    show("run"); hud(); sound(); gtag("event", "roll_start", { course: kind(day) });
+    depart(); show("run"); hud(); sound(); gtag("event", "roll_start", { course: kind(day) });
   }
   let zoneNow = "";
   function hud() {
@@ -174,7 +178,7 @@
   }
   let toastT = 0;
   function toast(s) { const e = $("toast"); e.textContent = s; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 1500); }
-  function kick() { if (screen === "run" && drop <= 0 && run.kick()) hud(); }
+  function kick(e) { trust(e); if (screen === "run" && drop <= 0 && run.kick()) hud(); }
 
   function info(car) {
     const w = car.strokes.filter((s) => s.w), rd = w.map((s) => S.roundness(s.p));
@@ -195,7 +199,7 @@
     const isBest = k.m >= 1 && better(k, prev);
     if (isBest) { store.best[day] = { ...k, code }; for (const d of Object.keys(store.best)) if (+d > 1 && +d !== day && +d !== today()) delete store.best[d]; }
     store.dex.push(...got); save();
-    last = { i, k, code, got, isBest, prev, name: carName(car, i), lost: !run.riderOn, x: run.maxX, day, rival: rivalOn() ? ghost : null, vs: null };
+    last = { i, k, code, got, isBest, prev, name: carName(car, i), lost: !run.riderOn, x: run.maxX, day, rival: rivalOn() ? ghost : null, vs: null, pass };
     gtag("event", "roll_end", { course: kind(day), meters: Math.floor(k.m), finished: run.finished ? 1 : 0 });
     show("result"); if (run.finished) { jingle(); music(0.9); } result(); chase();
   }
@@ -261,19 +265,26 @@
 
   // ── 랭킹 (서버: supabase/functions/draw-roll-rank). 완주한 기록만, 한 사람당 길마다 가장 빠른 것 하나 ──
   const RANK_URL = "https://ggmfpxghefqoidxmfshr.supabase.co/functions/v1/draw-roll-rank";
-  const RANK_ERR = { name: "그 이름은 쓸 수 없습니다. 다른 이름을 적어 주세요.", day: "날짜가 지난 길이라 올릴 수 없습니다.", fake: "서버에서 다시 굴려 보니 결과가 달랐습니다.", copy: "이미 올라와 있는 기록입니다.", many: "너무 자주 올렸습니다. 잠시 후 다시 해 주세요." };
+  const RANK_ERR = { name: "그 이름은 쓸 수 없습니다. 다른 이름을 적어 주세요.", day: "날짜가 지난 길이라 올릴 수 없습니다.", fake: "서버에서 다시 굴려 보니 결과가 달랐습니다.", copy: "이미 올라와 있는 기록입니다.", many: "너무 자주 올렸습니다. 잠시 후 다시 해 주세요.",
+    bot: "사람이 직접 그리고 굴린 기록만 올릴 수 있습니다.", ticket: "출발할 때 서버에 연결되지 않아 올릴 수 없습니다. 다시 굴려 주세요.", ink: "예전에 그린 그림이라 랭킹에 못 올립니다. 새로 그려서 굴려 주세요." };
   let rankDay = 0, rankAsk = 0, rankSending = false, rankData = null, rankErr = "";
   const canRank = () => !!last && !!last.k.time && !last.sent && (last.day === fixed() || last.day === today());
   function pid() {
     if (!store.pid) { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128; const h = [...b].map((v) => v.toString(16).padStart(2, "0")).join(""); store.pid = [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join("-"); save(); }
     return store.pid;
   }
+  // 출발 확인증: 출발할 때 서버에서 받고, 기록을 올릴 때 같이 보낸다. 못 받아도 게임은 그대로 된다
+  async function depart() {
+    const p = (pass = { err: "ticket" }); if (day !== fixed() && day !== today()) return;
+    if (auto) return void (p.err = "bot"); if (!byHand()) return void (p.err = "ink");
+    try { p.ticket = (await rankCall({ start: 1, pid: pid(), code: S.encode(car, day, []), ink })).ticket; } catch (e) { if (RANK_ERR[e.message]) p.err = e.message; }
+  }
   async function rankCall(body) { // 서버가 바쁘면 중간에 꺼질 때가 있다 (계산 한도). 이유를 말해 준 거절이 아니면 두 번 더 해 본다
     for (let n = 0; ; n++) {
-      const stop = new AbortController(), T = setTimeout(() => stop.abort(), 12000); let why = "";
+      const stop = new AbortController(), T = setTimeout(() => stop.abort(), body.steps ? 45000 : 12000); let why = "";
       try {
         const res = await fetch(RANK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: stop.signal }), out = await res.json();
-        if (res.ok && Array.isArray(out.top)) return out;
+        if (res.ok && (out.ticket || Array.isArray(out.top))) return out;
         if (res.status < 500) why = out.error || "bad";
       } catch (e) { if (e.name === "AbortError") why = "slow"; } finally { clearTimeout(T); }
       if (why || n === 2) throw new Error(why);
@@ -287,7 +298,7 @@
     $("rankName").placeholder = t("이름 (10자까지)");
     $("rankFixed").setAttribute("aria-pressed", rankDay < 2); $("rankDay").setAttribute("aria-pressed", rankDay > 1);
     $("rankNote").hidden = rankDay !== 0 || fixed() !== 0;
-    $("rankMsg").textContent = rankErr ? t(rankErr) : !d ? t("불러오는 중…") : !d.top.length ? t("아직 아무도 집에 못 갔습니다. 첫 번째가 되어 보세요.") : d.me ? f("내 순위 {r}위 / {n}명", { r: d.me.rank, n: d.total }) : f("{n}명이 집에 갔습니다", { n: d.total });
+    $("rankMsg").textContent = rankErr ? t(rankErr) : !d ? t(rankSending ? "서버에서 다시 굴려 확인하는 중…" : "불러오는 중…") : !d.top.length ? t("아직 아무도 집에 못 갔습니다. 첫 번째가 되어 보세요.") : d.me ? f("내 순위 {r}위 / {n}명", { r: d.me.rank, n: d.total }) : f("{n}명이 집에 갔습니다", { n: d.total });
     if (d) d.top.forEach((r, n) => {
       const c = S.decode(r.car), li = document.createElement("li"), no = document.createElement("i"), k = document.createElement("canvas"), who = document.createElement("div"), b = document.createElement("b"), kind = document.createElement("span"), s = document.createElement("em");
       no.textContent = n + 1; k.width = 168; k.height = 112; if (c) portrait(k.getContext("2d"), 0, 0, 168, 112, c.car);
@@ -307,7 +318,8 @@
     e.preventDefault(); const name = $("rankName").value.trim(), l = last; if (rankSending || !name || !canRank()) return;
     const n = ++rankAsk; rankSending = true; rankDay = l.day; rankData = null; rankErr = ""; paintRank();
     try {
-      const d = await rankCall({ pid: pid(), name, code: l.code, steps: Math.round(l.k.time / C.DT) });
+      if (auto || !l.pass.ticket) throw new Error(auto ? "bot" : l.pass.err);
+      const d = await rankCall({ pid: pid(), name, code: l.code, steps: Math.round(l.k.time / C.DT), ticket: l.pass.ticket });
       l.sent = true; store.name = name; save(); gtag("event", "roll_rank_send", { course: kind(l.day) }); if (n === rankAsk) rankData = d;
     } catch (e) { if (n === rankAsk) rankErr = RANK_ERR[e.message] || "올리지 못했습니다. 다시 눌러 주세요."; }
     rankSending = false; paintRank(); if (screen === "result") $("rankUp").hidden = !canRank();
@@ -431,13 +443,13 @@
   const on = (id, fn) => $(id).addEventListener("click", fn);
   on("start", () => { setDay(friend ? friend.day : fixed()); enter(); });
   on("startDay", () => { setDay(today()); enter(); });
-  function enter() { sound(); const c = store.car && S.decode(store.car); car = c ? c.car : blank(); tool = "body"; show("draw"); }
+  function enter() { sound(); load(); tool = "body"; show("draw"); }
   on("drawBack", () => { show("title"); news(); });
   on("toolBody", () => { tool = "body"; paintDraw(); }); on("toolWheel", () => { tool = "wheel"; paintDraw(); });
-  on("undo", () => { car.strokes.pop(); keep(); paintDraw(); });
-  on("clear", () => { car = blank(); tool = "body"; keep(); paintDraw(); });
+  on("undo", () => { car.strokes.pop(); ink.pop(); keep(); paintDraw(); });
+  on("clear", () => { car = blank(); ink = []; tool = "body"; keep(); paintDraw(); });
   on("roll", roll); on("kick", kick); on("again", () => show("draw")); on("share", share); on("save", saveImage);
-  on("fresh", () => { car = blank(); tool = "body"; keep(); show("draw"); }); on("rHome", () => { show("title"); paint(); });
+  on("fresh", () => { car = blank(); ink = []; tool = "body"; keep(); show("draw"); }); on("rHome", () => { show("title"); paint(); });
   on("quit", () => { if (drop <= 0 && run) { run.done = true; finish(); } });
   on("fast", () => { speed = speed === 1 ? 2 : 1; $("fast").setAttribute("aria-pressed", speed === 2); });
   document.querySelectorAll(".mute").forEach((b) => b.addEventListener("click", () => { store.mute = !store.mute; save(); sound(); music(); paint(); }));
@@ -452,12 +464,12 @@
   on("rankBtn", () => openRank(fixed())); on("rankUp", () => openRank(last.day)); on("rankClose", () => $("rank").close());
   on("rankFixed", () => loadRank(fixed())); on("rankDay", () => loadRank(today())); $("rankForm").addEventListener("submit", sendRank);
   $("rank").addEventListener("click", (e) => e.target === $("rank") && $("rank").close());
-  addEventListener("keydown", (e) => { if (e.code === "Space" && screen === "run" && !e.repeat) { e.preventDefault(); kick(); } if ((e.ctrlKey || e.metaKey) && e.key === "z" && screen === "draw") $("undo").click(); });
+  addEventListener("keydown", (e) => { if (e.code === "Space" && screen === "run" && !e.repeat) { e.preventDefault(); kick(e); } if ((e.ctrlKey || e.metaKey) && e.key === "z" && screen === "draw") $("undo").click(); });
   addEventListener("resize", fit); addEventListener("hashchange", () => { friend = null; readLink(); show("title"); paint(); });
   document.addEventListener("langchange", paint);
   document.addEventListener("visibilitychange", () => { if (!ac) return; if (document.hidden) { engine(0); ac.suspend(); } else if (!store.mute) ac.resume(); }); // 다른 앱으로 가면 음악도 멈춘다
 
-  window.__game = { get run() { return run; }, get ghost() { return ghost; }, get screen() { return screen; }, padCam, get last() { return last; } }; // 확인용
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__game = { get run() { return run; }, get ghost() { return ghost; }, get screen() { return screen; }, padCam, get last() { return last; } }; // 확인용
   // 새해 공지: 2027년 1월 1~2일(한국)에만, 한 사람에게 한 번. 1월이 지나면 이 줄들과 index.html의 #news를 지워도 된다
   function news() { if (!store.ny27 && today() >= C.SEASON2 && today() <= C.SEASON2 + 1 && !$("news").open) $("news").showModal(); }
   $("news").addEventListener("close", () => { store.ny27 = 1; save(); }); on("newsClose", () => $("news").close());

@@ -36,10 +36,15 @@ _2026-12-22 · 주소 `/draw-roll/` · AI 호출 없음, 계산은 전부 브라
 | `dmath.js` | 어느 브라우저에서나 값이 같은 sin·cos 등. 물리 계산은 `Math.sin` 대신 이것을 쓴다 (도전장 결과가 폰마다 달라지지 않게) |
 | `planck.min.js` | 물리 엔진 Planck.js 1.4.2 (MIT). `Math.sin·cos·atan2`만 `DMath`로 바꿨다. 새 버전으로 갈 때 다시 바꿀 것 |
 | `supabase/draw_roll_rank.sql` | 랭킹 표. Supabase SQL Editor에서 한 번 실행 |
-| `supabase/functions/draw-roll-rank/` | 랭킹 서버. 배포 이름 `draw-roll-rank`, Verify JWT 끔 |
+| `supabase/functions/draw-roll-rank/` | 랭킹 서버. 배포 이름 `draw-roll-rank`, Verify JWT 끔. `human.mjs`는 사람이 손으로 그린 선인지 본다 |
+| `supabase/functions/draw-roll-check/` | 기록을 다시 굴려 보는 서버. 배포 이름 `draw-roll-check`, Verify JWT 끔. 랭킹 서버만 부른다 |
+| `tools/check_rank.mjs` | 랭킹 서버 확인: `node tools/check_rank.mjs`. 진짜 기록은 올라가고 가짜·봇은 막히는지 |
 
-- 랭킹 서버는 받은 기록을 1초까지만 다시 굴려 본다 (Supabase 계산 한도가 2초). 말한 시간 안에 도착 못 하면 거절, 1초 안에 다 못 보면 `checked = false`로 받아 준다. 실제 서버는 느려서 긴 기록은 대부분 `false`다. 의심스러우면 표의 `code`를 `sim.js`로 끝까지 굴려 보고 지운다.
-- **`sim.js`·`dmath.js`·`planck.min.js`를 바꾸면 랭킹 서버 `index.ts` 위쪽의 커밋 번호를 새 것으로 고치고 다시 배포할 것.** 안 하면 정상 기록이 거절된다. 코드 버전을 올릴 때는 서버의 `V`도 같이.
+- 랭킹 서버는 받은 기록을 끝까지 다시 굴려 보고, 말한 시간에 딱 도착해야 받아 준다. Supabase 계산 한도가 2초라서 `draw-roll-check`를 여러 번 불러 0.5초씩 이어 굴린다 (굴리던 상태를 통째로 저장했다가 되살린다). 보통 5초쯤 걸린다.
+- 봇 막기: 출발할 때 손자국(선이 지나간 자리와 시간)을 보내면 서버가 사람 손인지 보고 "출발 확인증"을 준다. 기록을 올릴 때 확인증이 있어야 하고, 출발한 뒤 그만큼 시간이 정말 흘렀어야 한다. 자동화 브라우저(`navigator.webdriver`)와 스크립트 클릭도 거른다. 게임 코드가 공개라서 사람 손을 정교하게 흉내 내는 프로그램까지 완전히 막지는 못한다.
+- 손자국이 없던 때(2026-12-24 이전) 그린 그림은 랭킹에 못 올린다. 새로 그리면 된다.
+- 서버의 `NEED_TICKET`은 확인증을 받는 `game.js`가 사이트에 올라간 다음에 `true`로 배포한다.
+- **`sim.js`·`dmath.js`·`planck.min.js`를 바꾸면 `draw-roll-rank`와 `draw-roll-check`의 `index.ts` 위쪽 커밋 번호를 둘 다 새 것으로 고치고 다시 배포할 것.** 안 하면 정상 기록이 거절된다. 코드 버전을 올릴 때는 서버의 `V`도 같이.
 - 도전장 = 주소 뒤 `#c=그림코드`. 그림·길·발차기 시점만 담고, 받은 쪽에서 다시 굴려 같은 결과를 낸다.
 - **`C`나 `ZONES`를 바꾸면 예전 도전장과 최고 기록의 결과도 달라진다.** 크게 바꿀 때는 코드 첫 숫자(버전)와 `store.v`를 올릴 것 (지금 3).
 - 배너 원본: `art/banner-draw-roll.html` (`?lang=en`은 영어판)
