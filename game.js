@@ -432,7 +432,7 @@
   on("start", () => { setDay(friend ? friend.day : fixed()); enter(); });
   on("startDay", () => { setDay(today()); enter(); });
   function enter() { sound(); const c = store.car && S.decode(store.car); car = c ? c.car : blank(); tool = "body"; show("draw"); }
-  on("drawBack", () => show("title"));
+  on("drawBack", () => { show("title"); news(); });
   on("toolBody", () => { tool = "body"; paintDraw(); }); on("toolWheel", () => { tool = "wheel"; paintDraw(); });
   on("undo", () => { car.strokes.pop(); keep(); paintDraw(); });
   on("clear", () => { car = blank(); tool = "body"; keep(); paintDraw(); });
@@ -458,5 +458,8 @@
   document.addEventListener("visibilitychange", () => { if (!ac) return; if (document.hidden) { engine(0); ac.suspend(); } else if (!store.mute) ac.resume(); }); // 다른 앱으로 가면 음악도 멈춘다
 
   window.__game = { get run() { return run; }, get ghost() { return ghost; }, get screen() { return screen; }, padCam, get last() { return last; } }; // 확인용
-  fit(); readLink(); show("title"); paint(); requestAnimationFrame(frame);
+  // 새해 공지: 2027년 1월 1~2일(한국)에만, 한 사람에게 한 번. 1월이 지나면 이 줄들과 index.html의 #news를 지워도 된다
+  function news() { if (!store.ny27 && today() >= C.SEASON2 && today() <= C.SEASON2 + 1 && !$("news").open) $("news").showModal(); }
+  $("news").addEventListener("close", () => { store.ny27 = 1; save(); }); on("newsClose", () => $("news").close());
+  fit(); readLink(); show("title"); paint(); news(); requestAnimationFrame(frame);
 })();

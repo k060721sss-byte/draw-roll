@@ -84,6 +84,10 @@ dialog h2 { font-weight: 400; font-size: 26px; }
 #dexList li b { display: block; font-weight: 400; font-size: 19px; }
 #dexList li.got { border-color: var(--ink); background: var(--yellow); color: var(--ink); }
 
+/* 새해 공지 */
+#news { text-align: center; padding: 24px 20px 22px; } #news h2 { font-size: 28px; line-height: 1.25; outline: none; }
+#news p { margin-top: 12px; font-size: 18px; line-height: 1.45; } #news .btn { width: 100%; margin-top: 20px; font-size: 22px; }
+
 /* 랭킹 */
 #rank .seg { margin-top: 14px; } #rank .seg button { font-size: 17px; }
 #rankForm { grid-template-columns: minmax(0, 1fr); margin-top: 14px; padding: 12px; background: var(--yellow); border: 3px solid var(--ink); border-radius: 16px; display: grid; gap: 8px; font-size: 17px; }
