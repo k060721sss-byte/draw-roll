@@ -15,7 +15,7 @@
     crawl: "개구멍에는 큰 바퀴가 안 들어갑니다.", steep: "큰 바퀴일수록 고개에서 숨이 찹니다.", mud: "진흙이 바퀴를 놓아주지 않습니다.",
   };
   const kind = (day) => (!day ? "fixed" : day > C.RANDOM ? "random" : "daily");
-  const ROAD = { daily: "오늘의 길", random: "랜덤 길" };
+  const ROAD = { daily: "오늘의 길", random: "랜덤 길" }; // 랜덤 길은 없앴다. 예전에 보낸 도전장만 열린다
   // 면허증: [이름, 조건, 판정(run, 정보)]
   const DEX = [
     ["출발 못 함", "3m도 못 가기", (r) => r.maxX < 3],
@@ -425,7 +425,6 @@
   const on = (id, fn) => $(id).addEventListener("click", fn);
   on("start", () => { if (!friend) setDay(0); else setDay(friend.day); enter(); });
   on("startDay", () => { setDay(today()); enter(); });
-  on("startRandom", () => { setDay(C.NEW_RANDOM + 1 + Math.floor(Math.random() * (C.MAX_DAY - C.NEW_RANDOM))); enter(); }); // 누를 때마다 새 길. 길 번호가 도전장에 담겨서 친구도 같은 길을 달린다
   function enter() { sound(); const c = store.car && S.decode(store.car); car = c ? c.car : blank(); tool = "body"; show("draw"); }
   on("drawBack", () => show("title"));
   on("toolBody", () => { tool = "body"; paintDraw(); }); on("toolWheel", () => { tool = "wheel"; paintDraw(); });

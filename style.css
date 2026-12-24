@@ -18,6 +18,7 @@ button { border: 0; background: none; touch-action: manipulation; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .foot { margin: auto auto 0; width: 100%; max-width: 440px; display: grid; gap: 10px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 .pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--paper); border: 3px solid var(--ink); font-size: 16px; line-height: 1; white-space: nowrap; }
 .side { display: inline-flex; gap: 8px; }

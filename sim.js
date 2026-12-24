@@ -23,9 +23,7 @@
     MAX_STEPS: 60 * 240,
     ZONE: 50, GOAL: 500,
     NEW_ROAD: 20261226,  // 오늘의 길은 이 날부터 새 구간까지 섞는다 (그 전 날짜의 길은 예전 모양 그대로)
-    RANDOM: 20300000,    // 길 번호가 이보다 크면 날짜가 아니라 랜덤 길
-    NEW_RANDOM: 21000000, // 이보다 작은 랜덤 길은 큰 바퀴 막는 구간(TRAPS)이 생기기 전의 것. 예전 도전장의 길이 그대로이게 남겨 둔다
-    MAX_DAY: 21999999,
+    RANDOM: 20300000,    // 길 번호가 이보다 크면 날짜가 아니라 랜덤 길 (20991231까지). 지금은 없앤 모드고, 예전 도전장이 그대로 열리게만 남겨 둔다
     MUD: 3,              // 진흙이 바퀴를 붙잡는 힘. 바퀴 반지름의 제곱에 비례한다
   };
   const BIT = { land: 1, car: 2, rider: 4, thing: 8 };
@@ -96,7 +94,7 @@
       add(16, 0); add(16.2, -4.5); add(33.8, -4.5); add(34, 0); add(50, 0);
       thing({ t: "bridge", x: 16, y: 0, w: 18, n: 18 });
     },
-    // ── 아래 8개는 오늘의 길(NEW_ROAD부터)과 랜덤 길에만 나온다 ──
+    // ── 아래 8개는 오늘의 길(NEW_ROAD부터)과 예전 랜덤 길에만 나온다 ──
     washboard(r, add, thing, d) { // 빨래판 언덕: 물결이 속도를 다 잡아먹는 오르막. 키 큰 차는 뒤로 넘어간다
       const h = 0.18 + d * 0.12, w = 1.1 + r() * 0.1, up = 0.35; let x = 5;
       add(x, 0);
@@ -156,7 +154,7 @@
       }
       add(50, 0);
     },
-    // ── 아래 3개는 큰 바퀴를 막는 구간(TRAPS). 오늘의 길과 랜덤 길마다 꼭 2개가 나온다 ──
+    // ── 아래 3개는 큰 바퀴를 막는 구간(TRAPS). 오늘의 길(NEW_ROAD부터)마다 꼭 2개가 나온다 ──
     crawl(r, add, thing) { // 개구멍: 천장이 아주 낮다. 높이가 길마다 달라서 그날 들어갈 수 있는 바퀴 크기도 다르다
       const h = 2.35 + r() * 0.45;
       add(50, 0);
@@ -184,7 +182,7 @@
   const MORE = ["washboard", "ledges", "valley", "logs", "jumps", "dunes", "seesaw", "balls"];
   const TRAPS = ["crawl", "steep", "mud"];
 
-  // day = 0: 정해진 길 / 20261222 같은 날짜: 오늘의 길 (구간 종류·순서·모양이 바뀐다) / C.RANDOM보다 크면: 랜덤 길
+  // day = 0: 정해진 길 / 20261222 같은 날짜: 오늘의 길 (구간 종류·순서·모양이 바뀐다) / C.RANDOM보다 크면: 없앤 랜덤 길 (예전 도전장)
   function makeCourse(day) {
     const r = rng(day || 5);
     let order = ORDER.slice();
@@ -192,7 +190,7 @@
       const mid = order.slice(1, -1); if (day >= C.NEW_ROAD) mid.push(...MORE);
       const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       let pick = mix(mid).slice(0, 8); // 새 길은 16종 중에서 뽑는다
-      if (day >= C.NEW_ROAD && (day < C.RANDOM || day >= C.NEW_RANDOM)) pick = mix([...pick.slice(0, 6), ...mix(TRAPS.slice()).slice(0, 2)]);
+      if (day >= C.NEW_ROAD && day < C.RANDOM) pick = mix([...pick.slice(0, 6), ...mix(TRAPS.slice()).slice(0, 2)]);
       order = ["alley", ...pick, "mountain"];
     }
     const q = (v) => Math.round(v * 1000) / 1000;
@@ -307,7 +305,7 @@
       let i = 0; const u8 = () => { if (i >= b.length) throw 0; return b[i++]; };
       const ver = u8(); if (ver < 1 || ver > 3) return null; // 1·2 = 예전 규칙 때의 코드. 그림은 그대로 읽고 지금 규칙으로 굴린다
       const day = ((u8() << 24) | (u8() << 16) | (u8() << 8) | u8()) >>> 0;
-      if (day && (day < 20200101 || day > C.MAX_DAY)) return null;
+      if (day && (day < 20200101 || day > 20991231)) return null;
       const car = { rider: [Math.min(250, u8()), Math.min(208, u8())], strokes: [] };
       const kn = u8(), kicks = []; if (kn > C.KICKS) return null;
       for (let k = 0; k < kn; k++) kicks.push((u8() << 8) | u8());
