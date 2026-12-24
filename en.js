@@ -2,6 +2,7 @@
 Object.assign(window.EN, {
   "5분만": "5bunman", "← 5분만": "← 5bunman", "그린 대로 굴러감": "Rolls As Drawn", "그린 대로": "Rolls", "굴러감": "As Drawn",
   "바퀴는 네모여도 된다.": "Wheels can be square.", "친구가 도전장을 보냈다.": "A friend has challenged you.",
+  "올해 1위 {s}초. 깨 봐라.": "This year's best: {s}s. Beat it.", "집까지 500m, 길이 새로 났다.": "500m to home. Now a new road.", "집까지 500m (2026)": "500m to home (2026)", "12월 31일까지 1위를 깨 보세요. 1월 1일에 새 길이 열리고 순위도 새로 시작합니다.": "Beat the top time by December 31. On January 1 a new road opens and the ranking starts over.",
   "그리기": "Draw", "이기러 가기": "Go beat it", "오늘의 길": "Today's road", "오늘의 길 {d}": "Today's road {d}", "랜덤 길": "Random road", "면허증": "Licenses", "닫기": "Close",
   "← 처음": "← Back", "집까지 500m": "500m to home", "몸통": "Body", "바퀴": "Wheel", "한 줄 취소": "Undo", "다 지우기": "Clear", "굴리기": "Roll", "잉크": "Ink",
   "운전자를 태울 몸통을 그리세요": "Draw a body to carry the driver", "이제 바퀴를 누르고 바퀴를 그리세요": "Now tap Wheel and draw some wheels", "바퀴는 아무 모양이나 됩니다": "Wheels can be any shape",

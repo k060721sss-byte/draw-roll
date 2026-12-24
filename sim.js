@@ -23,6 +23,7 @@
     MAX_STEPS: 60 * 240,
     ZONE: 50, GOAL: 500,
     NEW_ROAD: 20261226,  // 오늘의 길은 이 날부터 새 구간까지 섞는다 (그 전 날짜의 길은 예전 모양 그대로)
+    SEASON2: 20270101,   // 이 날(한국 시간 0시)부터 "집까지 500m"가 새 길(1번)로 바뀐다. 0번 길과 그 랭킹·도전장은 그대로 남는다
     RANDOM: 20300000,    // 길 번호가 이보다 크면 날짜가 아니라 랜덤 길 (20991231까지). 지금은 없앤 모드고, 예전 도전장이 그대로 열리게만 남겨 둔다
     MUD: 3,              // 진흙이 바퀴를 붙잡는 힘. 바퀴 반지름의 제곱에 비례한다
   };
@@ -181,12 +182,13 @@
   const ORDER = ["alley", "bumps", "climb", "tunnel", "stairs", "ice", "walls", "pits", "bridge", "mountain"];
   const MORE = ["washboard", "ledges", "valley", "logs", "jumps", "dunes", "seesaw", "balls"];
   const TRAPS = ["crawl", "steep", "mud"];
+  const ORDER2 = ["alley", "bumps", "climb", "tunnel", "stairs", "mud", "pits", "steep", "bridge", "mountain"]; // 2027년 정해진 길
 
-  // day = 0: 정해진 길 / 20261222 같은 날짜: 오늘의 길 (구간 종류·순서·모양이 바뀐다) / C.RANDOM보다 크면: 없앤 랜덤 길 (예전 도전장)
+  // day = 0: 2026년 정해진 길 / 1: 2027년 정해진 길 / 20261222 같은 날짜: 오늘의 길 (구간 종류·순서·모양이 바뀐다) / C.RANDOM보다 크면: 없앤 랜덤 길 (예전 도전장)
   function makeCourse(day) {
-    const r = rng(day || 5);
-    let order = ORDER.slice();
-    if (day) {
+    const r = rng(day > 1 ? day : 5);
+    let order = (day === 1 ? ORDER2 : ORDER).slice();
+    if (day > 1) {
       const mid = order.slice(1, -1); if (day >= C.NEW_ROAD) mid.push(...MORE);
       const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       let pick = mix(mid).slice(0, 8); // 새 길은 16종 중에서 뽑는다
@@ -305,7 +307,7 @@
       let i = 0; const u8 = () => { if (i >= b.length) throw 0; return b[i++]; };
       const ver = u8(); if (ver < 1 || ver > 3) return null; // 1·2 = 예전 규칙 때의 코드. 그림은 그대로 읽고 지금 규칙으로 굴린다
       const day = ((u8() << 24) | (u8() << 16) | (u8() << 8) | u8()) >>> 0;
-      if (day && (day < 20200101 || day > 20991231)) return null;
+      if (day > 1 && (day < 20200101 || day > 20991231)) return null;
       const car = { rider: [Math.min(250, u8()), Math.min(208, u8())], strokes: [] };
       const kn = u8(), kicks = []; if (kn > C.KICKS) return null;
       for (let k = 0; k < kn; k++) kicks.push((u8() << 8) | u8());

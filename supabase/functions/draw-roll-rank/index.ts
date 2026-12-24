@@ -39,6 +39,9 @@ async function count(query: string) {
 }
 
 const kst = (ago = 0) => +new Date(Date.now() + 9 * 3600e3 - ago * 86400e3).toISOString().slice(0, 10).replace(/-/g, "");
+// 정해진 길: 2027년 1월 1일 0시(한국)에 0번에서 1번 길로 바뀐다. 0시 전에 출발한 사람까지는 한 시간 동안 받고, 폰 시계가 조금 빠른 것도 봐준다
+const SEASON2 = Date.parse("2027-01-01T00:00:00+09:00");
+const openDay = (d: number) => d === 0 ? Date.now() < SEASON2 + 3600e3 : d === 1 ? Date.now() > SEASON2 - 300e3 : d === kst() || d === kst(1);
 const isPid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(v);
 const BAD = /시발|씨발|씨빨|ㅅㅂ|병신|ㅂㅅ|개새|새끼|지랄|좆|보지|자지|섹스|느금|니애미|fuck|shit|bitch|nigg|cunt/i;
 function cleanName(v: unknown) {
@@ -106,7 +109,7 @@ Deno.serve(async (req) => {
 
     const d = S.decode(String(body.code)), steps = Number(body.steps);
     if (!pid || !d || !Number.isInteger(steps) || steps < 600 || steps > S.C.MAX_STEPS) return json(req, { error: "bad" }, 400);
-    if (d.day && d.day !== kst() && d.day !== kst(1)) return json(req, { error: "day" }, 400); // 자정을 넘겨 도착한 사람까지는 받는다
+    if (!openDay(d.day)) return json(req, { error: "day" }, 400); // 자정을 넘겨 도착한 사람까지는 받는다
     const code = S.encode(d.car, d.day, d.kicks);
     if (code !== body.code) return json(req, { error: "bad" }, 400); // 예전 버전 코드도 여기서 걸린다
     const name = cleanName(body.name);
