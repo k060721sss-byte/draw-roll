@@ -4,9 +4,9 @@
 //          { day, pid }                     → 순위표 + 내 순위
 //          { pid, name, code, steps }       → 기록 올리기 + 순위표
 // 물리는 게임과 같은 파일을 커밋 번호로 고정해서 쓴다. sim.js·dmath.js·planck.min.js를 바꾸면 아래 번호를 새 커밋으로 고치고 다시 배포할 것
-import "https://raw.githubusercontent.com/k060721sss-byte/draw-roll/36a35dcc6721882e32eb809d1704dd0ccf4e3b28/dmath.js";
-import "https://raw.githubusercontent.com/k060721sss-byte/draw-roll/36a35dcc6721882e32eb809d1704dd0ccf4e3b28/planck.min.js";
-import "https://raw.githubusercontent.com/k060721sss-byte/draw-roll/36a35dcc6721882e32eb809d1704dd0ccf4e3b28/sim.js";
+import "https://raw.githubusercontent.com/k060721sss-byte/draw-roll/7ee82f268029ac9de39d28b3df431f097b9756f1/dmath.js";
+import "https://raw.githubusercontent.com/k060721sss-byte/draw-roll/7ee82f268029ac9de39d28b3df431f097b9756f1/planck.min.js";
+import "https://raw.githubusercontent.com/k060721sss-byte/draw-roll/7ee82f268029ac9de39d28b3df431f097b9756f1/sim.js";
 
 // deno-lint-ignore no-explicit-any
 const S = (globalThis as any).Sim, V = 3; // V = 지금 규칙의 그림 코드 버전
