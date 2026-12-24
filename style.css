@@ -21,6 +21,8 @@ button { border: 0; background: none; touch-action: manipulation; }
 
 .pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--paper); border: 3px solid var(--ink); font-size: 16px; line-height: 1; white-space: nowrap; }
 .side { display: inline-flex; gap: 8px; }
+.no-home .home-link { display: none; }
+.no-home .title .side { margin-left: auto; }
 .pill.flat { background: var(--ink); color: #fff; }
 @media (max-width: 380px) { .row.top { gap: 6px; } .side { gap: 6px; } .pill { padding: 0 9px; font-size: 14px; } }
 .btn { min-height: 52px; padding: 6px 14px; border-radius: 16px; background: var(--paper); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); font-size: 18px; line-height: 1.15; transition: transform .06s, box-shadow .06s; }
