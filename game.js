@@ -5,13 +5,14 @@
   const f = (s, o) => t(s).replace(/\{(\w+)\}/g, (_, k) => o[k]);
 
   const ZONE = { alley: "동네 골목", bumps: "과속방지턱 단지", climb: "오르막", tunnel: "굴다리", stairs: "계단", ice: "빙판", walls: "상자 골목", pits: "구덩이", bridge: "흔들다리", mountain: "마지막 산",
-    washboard: "빨래판 언덕", ledges: "축대", valley: "골짜기", logs: "통나무 숲", jumps: "점프대", dunes: "모래 언덕", seesaw: "시소 다리", balls: "공 웅덩이" };
+    washboard: "빨래판 언덕", ledges: "축대", valley: "골짜기", logs: "통나무 숲", jumps: "점프대", dunes: "모래 언덕", seesaw: "시소 다리", balls: "공 웅덩이", crawl: "개구멍", steep: "깔딱고개", mud: "진흙탕" };
   const FAIL = {
     alley: "동네를 못 벗어났습니다.", bumps: "과속도 안 했는데 방지턱에 졌습니다.", climb: "오르막은 그림보다 가팔랐습니다.",
     tunnel: "높이 제한 표지판은 장식이 아니었습니다.", stairs: "계단은 원래 걸어가는 곳입니다.", ice: "움직이긴 했는데 앞으로는 아니었습니다.",
     walls: "택배 상자에 막혔습니다. 남의 것입니다.", pits: "구덩이가 마음에 드셨나 봅니다.", bridge: "다리는 멀쩡했습니다. 차가 문제였습니다.", mountain: "집이 보이는 곳에서 멈췄습니다.",
     washboard: "빨래는 안 했는데 탈탈 털렸습니다.", ledges: "내려가는 건 잘했습니다. 머리가 문제였습니다.", valley: "골짜기에 자리를 잡으셨습니다.", logs: "바퀴보다 통나무가 더 잘 굴러갔습니다.",
     jumps: "점프대는 있었는데 점프는 없었습니다.", dunes: "모래가 차를 마음에 들어 합니다.", seesaw: "시소는 원래 둘이 타는 겁니다.", balls: "공놀이가 길어졌습니다.",
+    crawl: "개구멍에는 큰 바퀴가 안 들어갑니다.", steep: "큰 바퀴일수록 고개에서 숨이 찹니다.", mud: "진흙이 바퀴를 놓아주지 않습니다.",
   };
   const kind = (day) => (!day ? "fixed" : day > C.RANDOM ? "random" : "daily");
   const ROAD = { daily: "오늘의 길", random: "랜덤 길" };
@@ -424,7 +425,7 @@
   const on = (id, fn) => $(id).addEventListener("click", fn);
   on("start", () => { if (!friend) setDay(0); else setDay(friend.day); enter(); });
   on("startDay", () => { setDay(today()); enter(); });
-  on("startRandom", () => { setDay(C.RANDOM + 1 + Math.floor(Math.random() * 691230)); enter(); }); // 누를 때마다 새 길. 길 번호가 도전장에 담겨서 친구도 같은 길을 달린다
+  on("startRandom", () => { setDay(C.NEW_RANDOM + 1 + Math.floor(Math.random() * (C.MAX_DAY - C.NEW_RANDOM))); enter(); }); // 누를 때마다 새 길. 길 번호가 도전장에 담겨서 친구도 같은 길을 달린다
   function enter() { sound(); const c = store.car && S.decode(store.car); car = c ? c.car : blank(); tool = "body"; show("draw"); }
   on("drawBack", () => show("title"));
   on("toolBody", () => { tool = "body"; paintDraw(); }); on("toolWheel", () => { tool = "wheel"; paintDraw(); });

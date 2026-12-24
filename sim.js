@@ -23,7 +23,10 @@
     MAX_STEPS: 60 * 240,
     ZONE: 50, GOAL: 500,
     NEW_ROAD: 20261226,  // 오늘의 길은 이 날부터 새 구간까지 섞는다 (그 전 날짜의 길은 예전 모양 그대로)
-    RANDOM: 20300000,    // 길 번호가 이보다 크면 날짜가 아니라 랜덤 길 (20991231까지)
+    RANDOM: 20300000,    // 길 번호가 이보다 크면 날짜가 아니라 랜덤 길
+    NEW_RANDOM: 21000000, // 이보다 작은 랜덤 길은 큰 바퀴 막는 구간(TRAPS)이 생기기 전의 것. 예전 도전장의 길이 그대로이게 남겨 둔다
+    MAX_DAY: 21999999,
+    MUD: 3,              // 진흙이 바퀴를 붙잡는 힘. 바퀴 반지름의 제곱에 비례한다
   };
   const BIT = { land: 1, car: 2, rider: 4, thing: 8 };
 
@@ -39,7 +42,7 @@
   const sq = (t) => t * t;
   const smooth = (t) => t * t * (3 - 2 * t);
   // 구간 하나 = (r, add, thing, d). add(x, y)는 구간 안 좌표 (x 0~50), d는 험한 정도 (집에 가까울수록 0.25 → 1)
-  // 구간마다 유리한 차가 다르다: 턱·계단·구덩이는 큰 바퀴, 굴다리는 낮은 차, 오르막은 가벼운 차
+  // 구간마다 유리한 차가 다르다: 턱·계단·구덩이는 큰 바퀴, 굴다리는 낮은 차, 오르막은 가벼운 차, 개구멍·깔딱고개·진흙탕은 작은 바퀴
   const ZONES = {
     alley(r, add) { // 동네 골목: 살짝 내리막으로 시작
       for (let x = 1; x <= 50; x++) add(x, -x * 0.05 + (x > 6 ? DMath.sin(x * 0.55) * 0.14 : 0));
@@ -153,6 +156,24 @@
       }
       add(50, 0);
     },
+    // ── 아래 3개는 큰 바퀴를 막는 구간(TRAPS). 오늘의 길과 랜덤 길마다 꼭 2개가 나온다 ──
+    crawl(r, add, thing) { // 개구멍: 천장이 아주 낮다. 높이가 길마다 달라서 그날 들어갈 수 있는 바퀴 크기도 다르다
+      const h = 2.35 + r() * 0.45;
+      add(50, 0);
+      thing({ t: "roof", x: 13, y: h, w: 8 }); thing({ t: "roof", x: 32, y: h, w: 9 });
+    },
+    steep(r, add, thing, d) { // 깔딱고개: 짧고 아주 가파르다. 힘이 약한 큰 바퀴는 중간에 선다
+      const k = 0.8, lo = 3, hi = 8, h = 11 + r() + d * 3, mid = h / k - (lo + hi) / 2, end = lo + mid + hi; // 발치 lo m, 꼭대기 hi m는 둥글린다 (안 그러면 차 배가 걸린다)
+      for (let x = 0; x < end; x += 0.5) add(6 + x, x < lo ? (k * x * x) / (lo * 2) : x < lo + mid ? k * (x - lo / 2) : h - (k * sq(end - x)) / (hi * 2));
+      add(6 + end, h); add(50, h);
+    },
+    mud(r, add, thing) { // 진흙탕: 바퀴가 클수록 많이 달라붙어 느려진다
+      for (const [x, w] of [[5, 19 + r() * 2], [29, 16 + r() * 2]]) {
+        add(x, 0); add(x + 1.5, -0.45); add(x + w - 1.5, -0.45); add(x + w, 0);
+        thing({ t: "mud", x, y: -0.08, w });
+      }
+      add(50, 0);
+    },
     mountain(r, add, thing, d) { // 마지막 산
       for (let x = 1; x <= 36; x++) add(x, 18.5 * smooth(x / 36) + DMath.sin(x * 1.7) * 0.2);
       for (let x = 37; x <= 50; x++) add(x, 18.5 - 1.6 * smooth((x - 36) / 14));
@@ -161,6 +182,7 @@
   const FRICTION = { ice: 0.16, dunes: 0.5 };
   const ORDER = ["alley", "bumps", "climb", "tunnel", "stairs", "ice", "walls", "pits", "bridge", "mountain"];
   const MORE = ["washboard", "ledges", "valley", "logs", "jumps", "dunes", "seesaw", "balls"];
+  const TRAPS = ["crawl", "steep", "mud"];
 
   // day = 0: 정해진 길 / 20261222 같은 날짜: 오늘의 길 (구간 종류·순서·모양이 바뀐다) / C.RANDOM보다 크면: 랜덤 길
   function makeCourse(day) {
@@ -168,8 +190,10 @@
     let order = ORDER.slice();
     if (day) {
       const mid = order.slice(1, -1); if (day >= C.NEW_ROAD) mid.push(...MORE);
-      for (let i = mid.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [mid[i], mid[j]] = [mid[j], mid[i]]; }
-      order = ["alley", ...mid.slice(0, 8), "mountain"]; // 새 길은 16종 중 8개만 뽑힌다
+      const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      let pick = mix(mid).slice(0, 8); // 새 길은 16종 중에서 뽑는다
+      if (day >= C.NEW_ROAD && (day < C.RANDOM || day >= C.NEW_RANDOM)) pick = mix([...pick.slice(0, 6), ...mix(TRAPS.slice()).slice(0, 2)]);
+      order = ["alley", ...pick, "mountain"];
     }
     const q = (v) => Math.round(v * 1000) / 1000;
     const zones = [], things = [], pts = [[-30, 9], [-14, 5], [-9, 0.6], [-6, 0], [0, 0]];
@@ -283,7 +307,7 @@
       let i = 0; const u8 = () => { if (i >= b.length) throw 0; return b[i++]; };
       const ver = u8(); if (ver < 1 || ver > 3) return null; // 1·2 = 예전 규칙 때의 코드. 그림은 그대로 읽고 지금 규칙으로 굴린다
       const day = ((u8() << 24) | (u8() << 16) | (u8() << 8) | u8()) >>> 0;
-      if (day && (day < 20200101 || day > 20991231)) return null;
+      if (day && (day < 20200101 || day > C.MAX_DAY)) return null;
       const car = { rider: [Math.min(250, u8()), Math.min(208, u8())], strokes: [] };
       const kn = u8(), kicks = []; if (kn > C.KICKS) return null;
       for (let k = 0; k < kn; k++) kicks.push((u8() << 8) | u8());
@@ -314,8 +338,9 @@
         if (b) ch.setNextVertex(V(b.pts[1][0], b.pts[1][1]));
         land.createFixture(ch, { friction: z.fr, filterCategoryBits: BIT.land });
       });
-      this.things = [];
+      this.things = []; this.mud = [];
       for (const t of course.things) {
+        if (t.t === "mud") { this.mud.push(t); continue; }
         if (t.t === "roof") {
           const b = w.createBody(V(t.x + t.w / 2, t.y + 0.6));
           b.createFixture(new pl.Box(t.w / 2, 0.6), { friction: 0.2, filterCategoryBits: BIT.land }); this.things.push({ b, t: "roof", s: t.w / 2 });
@@ -368,7 +393,8 @@
         const [cx, cy] = center(s.p), W = w.createDynamicBody({ position: V(ox + cx, oy + cy) });
         line(W, s.p, cx, cy, whFix);
         w.createJoint(new pl.RevoluteJoint({ enableMotor: true, motorSpeed: -C.SPEED, maxMotorTorque: C.TORQUE / wh.length }, B, W, W.getPosition()));
-        this.wheels.push({ b: W, cx, cy, s });
+        let far = 0; for (let i = 0; i < s.p.length; i += 2) far = Math.max(far, DMath.hypot(s.p[i] * C.U - cx, s.p[i + 1] * C.U - cy));
+        this.wheels.push({ b: W, cx, cy, s, far });
       }
       const R = (this.rider = w.createDynamicBody({ position: V(ox + rx, oy + ry), angularDamping: 1.2 }));
       R.createFixture(new pl.Circle(V(0, 0.1), 0.3), { density: 0.9, friction: 0.7, restitution: 0.35, filterCategoryBits: BIT.rider, filterMaskBits: BIT.land | BIT.thing | BIT.car });
@@ -399,6 +425,10 @@
     }
     step() {
       if (this.script && this.script.includes(this.n)) this.kick();
+      for (const m of this.mud) for (const w of this.wheels) {
+        const p = w.b.getPosition(); if (p.x < m.x || p.x > m.x + m.w || p.y - w.far > m.y) continue;
+        const v = w.b.getLinearVelocity(), k = -C.MUD * w.far * w.far; w.b.applyForceToCenter(V(v.x * k, v.y * k), true);
+      }
       this.world.step(C.DT, 8, 4); this.n++; if (!this.done) this.endN = this.n;
       for (const t of this.things) if (t.pin) { // 한순간 튄 힘은 봐주고, 0.1초쯤 이어지면 부러진다
         t.load += (t.pin.getReactionForce(60).length() - t.load) * 0.2;
@@ -429,5 +459,5 @@
     get stuck() { return this.done ? 1 : (this.n - this.markN) / C.STUCK; }
   }
 
-  return { C, ORDER, MORE, makeCourse, heightAt, Run, encode, decode, simplify, toStroke, strokeLen, inkUsed, center, roundness, closed };
+  return { C, ORDER, MORE, TRAPS, makeCourse, heightAt, Run, encode, decode, simplify, toStroke, strokeLen, inkUsed, center, roundness, closed };
 });

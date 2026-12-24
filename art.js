@@ -9,6 +9,7 @@ window.Art = (function () {
     walls: ["#ffd3a8", "#e58f4e"], pits: ["#ffc9b8", "#a86b4c"], bridge: ["#a8ead0", "#4fa57a"], mountain: ["#c3b3ff", "#7a68c4"],
     washboard: ["#f6d9a0", "#b98a5e"], ledges: ["#bfe3ef", "#8b93a7"], valley: ["#ffd0dc", "#5f9e6e"], logs: ["#c9ecc0", "#6f8f4e"],
     jumps: ["#ffe48a", "#e0705a"], dunes: ["#ffdf9e", "#ecc068"], seesaw: ["#b9f0e0", "#63c08a"], balls: ["#ffc6ea", "#b58ad6"],
+    crawl: ["#d7e8b0", "#94a05a"], steep: ["#ffcfa1", "#c4704f"], mud: ["#d9e6ea", "#9c8a5e"],
   };
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * t))})`; };
@@ -116,7 +117,7 @@ window.Art = (function () {
     }
     g.save(); g.translate(w / 2, h / 2); g.scale(z, -z); g.translate(-cam.x, -cam.y);
     for (let x = Math.ceil(L / 9) * 9; x < R + 2; x += 9) { if (x > -9 && x < 9) continue; // 그리는 칸 자리는 비운다
-      const k = Math.floor((x + 40) / 50), key = x < 0 ? "start" : (course.order[Math.floor(x / 50)] || "home"); if (k >= 0 && !["stairs", "bridge", "pits", "ice", "bumps", "walls", "tunnel", "washboard", "ledges", "logs", "jumps", "dunes", "seesaw", "balls"].includes(key) && (x * 7) % 4 < 3) tree(g, x + ((x * 13) % 5), Sim.heightAt(course, x + ((x * 13) % 5)), 0.8 + ((x * 11) % 7) / 10); }
+      const k = Math.floor((x + 40) / 50), key = x < 0 ? "start" : (course.order[Math.floor(x / 50)] || "home"); if (k >= 0 && !["stairs", "bridge", "pits", "ice", "bumps", "walls", "tunnel", "washboard", "ledges", "logs", "jumps", "dunes", "seesaw", "balls", "crawl", "steep", "mud"].includes(key) && (x * 7) % 4 < 3) tree(g, x + ((x * 13) % 5), Sim.heightAt(course, x + ((x * 13) % 5)), 0.8 + ((x * 11) % 7) / 10); }
     zs.forEach((q) => { const x = q.x + (q.x ? 3 : 9); if (q.key !== "start" && q.key !== "home" && x > L - 3 && x < R + 3) sign(g, x, Sim.heightAt(course, x), opt.zoneName(q.key)); });
     if (C.GOAL + 14 > L && C.GOAL < R) house(g, C.GOAL + 6, course.homeY);
     if (opt.best && opt.best < C.GOAL && opt.best > L - 4 && opt.best < R) flag(g, opt.best, Sim.heightAt(course, opt.best), opt.bestText);
@@ -144,6 +145,10 @@ window.Art = (function () {
       const e = zs[k + 1] ? zs[k + 1].x : 1e4; if (e < L || q.x > R) return;
       g.fillStyle = LOOK[q.key][1]; g.beginPath(); g.moveTo(q.pts[0][0], B); q.pts.forEach((p) => g.lineTo(p[0], p[1])); g.lineTo(q.pts[q.pts.length - 1][0] + 0.03, B); g.fill();
     });
+    for (const m of course.things) if (m.t === "mud" && m.x < R && m.x + m.w > L) { // 진흙: 얕은 웅덩이를 채우고 거품을 찍는다
+      g.fillStyle = "#6b4a2f"; g.beginPath(); g.moveTo(m.x + 0.27, m.y); g.lineTo(m.x + m.w - 0.27, m.y); g.lineTo(m.x + m.w - 1.5, m.y - 0.4); g.lineTo(m.x + 1.5, m.y - 0.4); g.fill();
+      for (let k = 1; k < m.w - 1; k += 1.7) dot(g, m.x + k + 0.4, m.y - 0.02, 0.1 + ((k * 10) % 3) * 0.04, "#8a6443", 0.05);
+    }
     const pts = course.pts; g.beginPath(); let on = false;
     for (let k = 0; k < pts.length; k++) { if ((pts[k + 1] || pts[k])[0] < L || (pts[k - 1] || pts[k])[0] > R) continue; g[on ? "lineTo" : "moveTo"](pts[k][0], pts[k][1]); on = true; }
     g.lineJoin = g.lineCap = "round"; g.strokeStyle = INK; g.lineWidth = 0.16; g.stroke();
