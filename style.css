@@ -18,7 +18,6 @@ button { border: 0; background: none; touch-action: manipulation; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .foot { margin: auto auto 0; width: 100%; max-width: 440px; display: grid; gap: 10px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.two > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 .pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--paper); border: 3px solid var(--ink); font-size: 16px; line-height: 1; white-space: nowrap; }
 .side { display: inline-flex; gap: 8px; }
@@ -27,6 +26,10 @@ button { border: 0; background: none; touch-action: manipulation; }
 .btn { min-height: 52px; padding: 6px 14px; border-radius: 16px; background: var(--paper); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); font-size: 18px; line-height: 1.15; transition: transform .06s, box-shadow .06s; }
 .btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
 .btn.main { min-height: 62px; background: var(--yellow); font-size: 25px; }
+.btn.mode { min-height: 74px; background: var(--yellow); font-size: 21px; padding: 6px 8px; }
+.btn.mode.day { background: #ff9d8f; }
+.btn.mode small { display: block; margin-top: 5px; font-size: 14px; }
+.pick { justify-self: center; padding: 5px 14px; background: var(--ink); color: #fff; border-radius: 999px; font-size: 15px; line-height: 1.3; }
 .btn.small { min-height: 48px; font-size: 16px; padding: 4px 10px; }
 .btn:disabled { background: #d9d6e0; color: var(--muted); }
 .btn b { font-weight: 400; color: var(--red); }
@@ -104,7 +107,7 @@ dialog h2 { font-weight: 400; font-size: 26px; }
 /* 가로로 넓고 낮은 화면 (휴대폰 눕힘) */
 @media (max-height: 520px) {
   .head { margin-top: -30px; } h1 br { display: none; } h1 { font-size: 52px; } .copy { margin-top: 8px; font-size: 16px; padding: 5px 12px; }
-  .title .foot { grid-template-columns: 1fr 1.4fr; max-width: 620px; align-items: center; } .btn, .btn.main { min-height: 48px; font-size: 18px; }
+  .title .foot { grid-template-columns: 1.4fr 1fr; max-width: 700px; } .pick, #startVs { grid-column: 1 / -1; } .btn.mode { min-height: 60px; } .btn, .btn.main { min-height: 48px; font-size: 18px; }
   .draw .foot { margin: auto 0 0 auto; width: 236px; } .draw .tools { flex-wrap: wrap; } .seg { flex: 1 0 100%; } .btn.small { font-size: 14px; }
   .guide { align-self: flex-start; margin-top: 8px; max-width: 200px; font-size: 14px; }
   .dist { font-size: 38px; } .road { margin-top: 6px; }

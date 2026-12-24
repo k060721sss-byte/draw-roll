@@ -81,18 +81,19 @@
     document.title = t("그린 대로 굴러감") + " · " + t("5분만");
     $("langBtn").textContent = LANG === "ko" ? "EN" : "KR";
     $("copy").textContent = t(bad ? "도전장이 구겨져서 못 읽었습니다." : friend ? "친구가 도전장을 보냈다." : "바퀴는 네모여도 된다.");
-    $("start").textContent = t(friend ? "이기러 가기" : "그리기");
+    $("startVs").hidden = !friend; $("pick").hidden = !!friend; $("dayName").textContent = dayText(today());
     $("dexN").textContent = store.dex.length + "/" + DEX.length;
     document.querySelectorAll(".mute").forEach((b) => { b.textContent = store.mute ? "🔇" : "🔊"; });
     if (screen === "draw") paintDraw();
     if (screen === "result") result(true);
   }
+  const dayText = (d) => f("오늘의 길 {d}", { d: `${Math.floor(d / 100) % 100}/${d % 100}` });
   const best = () => store.best[day];
   const rivalOn = () => (friend && friend.day === day ? friend : null);
   function paintDraw() {
     skin = Art.skin(car);
     const n = car.strokes.length, wh = car.strokes.filter((s) => s.w).length;
-    $("courseName").textContent = kind(day) === "daily" ? f("오늘의 길 {d}", { d: `${Math.floor(day / 100) % 100}/${day % 100}` }) : t(ROAD[kind(day)] || "집까지 500m");
+    $("courseName").textContent = kind(day) === "daily" ? dayText(day) : t(ROAD[kind(day)] || "집까지 500m");
     $("toolBody").setAttribute("aria-pressed", tool === "body"); $("toolWheel").setAttribute("aria-pressed", tool === "wheel");
     $("guide").textContent = t(!n && tool === "body" ? "운전자를 태울 몸통을 그리세요" : !wh ? (tool === "body" ? "이제 바퀴를 누르고 바퀴를 그리세요" : "바퀴는 아무 모양이나 됩니다") : S.inkUsed(car) > C.INK - 0.3 ? "잉크를 다 썼습니다" : "다 그렸으면 굴리세요");
     $("undo").disabled = $("clear").disabled = !n;
@@ -423,7 +424,8 @@
 
   // ── 버튼 ──
   const on = (id, fn) => $(id).addEventListener("click", fn);
-  on("start", () => { if (!friend) setDay(0); else setDay(friend.day); enter(); });
+  on("startVs", () => { setDay(friend.day); enter(); });
+  on("start", () => { setDay(0); enter(); });
   on("startDay", () => { setDay(today()); enter(); });
   function enter() { sound(); const c = store.car && S.decode(store.car); car = c ? c.car : blank(); tool = "body"; show("draw"); }
   on("drawBack", () => show("title"));

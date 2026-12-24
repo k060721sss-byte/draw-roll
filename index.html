@@ -44,9 +44,13 @@
     <p class="copy" id="copy"></p>
   </div>
   <div class="foot">
-    <button class="btn main" id="start" type="button" data-t>그리기</button>
+    <button class="btn main" id="startVs" type="button" data-t hidden>이기러 가기</button>
+    <p class="pick" id="pick" data-t>길을 고르고 차를 그리세요</p>
     <div class="two">
-      <button class="btn" id="startDay" type="button" data-t>오늘의 길</button>
+      <button class="btn mode" id="start" type="button"><span data-t>집까지 500m</span><small data-t>늘 같은 길</small></button>
+      <button class="btn mode day" id="startDay" type="button"><span id="dayName"></span><small data-t>매일 바뀌는 길</small></button>
+    </div>
+    <div class="two">
       <button class="btn" id="rankBtn" type="button" data-t>랭킹</button>
       <button class="btn" id="dexBtn" type="button"><span data-t>면허증</span> <b id="dexN"></b></button>
     </div>
