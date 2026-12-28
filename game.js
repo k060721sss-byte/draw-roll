@@ -467,6 +467,15 @@
   addEventListener("keydown", (e) => { if (e.code === "Space" && screen === "run" && !e.repeat) { e.preventDefault(); kick(e); } if ((e.ctrlKey || e.metaKey) && e.key === "z" && screen === "draw") $("undo").click(); });
   addEventListener("resize", fit); addEventListener("hashchange", () => { friend = null; readLink(); show("title"); paint(); });
   document.addEventListener("langchange", paint);
+  // 5분만 계정에서 다른 기기 기록을 받아 왔을 때 (사이트 저장소의 account.js). 그리거나 달리는 중이면 그 차는 그대로 둔다
+  document.addEventListener("acct:changed", (e) => {
+    if (e.detail && !e.detail.includes("draw-roll")) return;
+    let v = null; try { v = JSON.parse(localStorage.getItem(KEY)); } catch (_) {}
+    const mine = { car: store.car, ink: store.ink }, busy = screen !== "title";
+    store = Object.assign({ v: 3, best: {}, dex: [], mute: store.mute, car: null }, v);
+    if (busy) Object.assign(store, mine); else load(); // 처음 화면에선 시범 차가 굴러가는 중이라 skin은 건드리지 않는다
+    paint();
+  });
   document.addEventListener("visibilitychange", () => { if (!ac) return; if (document.hidden) { engine(0); ac.suspend(); } else if (!store.mute) ac.resume(); }); // 다른 앱으로 가면 음악도 멈춘다
 
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__game = { get run() { return run; }, get ghost() { return ghost; }, get screen() { return screen; }, padCam, get last() { return last; } }; // 확인용
