@@ -229,7 +229,7 @@
     $("rVs").textContent = !l.rival ? "" : !l.vs ? t("친구 차가 아직 달리는 중…") : f(better(l.k, l.vs) ? "친구는 {m}. 이겼습니다." : "친구는 {m}. 졌습니다.", { m: markText(l.vs) });
     const box = $("rNew"); box.textContent = "";
     for (const n of l.got) { const p = document.createElement("p"); p.textContent = f("새 면허증: {n}", { n: t(DEX[n][0]) }); box.append(p); }
-    $("rankUp").hidden = !canRank();
+    paintRankUp();
     portrait($("rCar").getContext("2d"), 0, 0, 600, 330);
   }
   // 그림만 상자 안에 꽉 차게
@@ -249,24 +249,12 @@
     if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: t("그린 대로 굴러감"), text: boast(), url }); return; } catch (e) { if (e.name === "AbortError") return; } }
     try { await navigator.clipboard.writeText(boast() + "\n" + url); flash($("share"), "주소 복사됨"); } catch (e) { prompt(t("이 주소를 복사하세요"), url); }
   }
-  function saveImage() {
-    const k = document.createElement("canvas"), q = k.getContext("2d"); k.width = 1080; k.height = 1350;
-    q.fillStyle = "#8fd6ff"; q.fillRect(0, 0, 1080, 1350); q.fillStyle = "#74cc78"; q.fillRect(0, 960, 1080, 390); q.fillStyle = Art.INK; q.fillRect(0, 954, 1080, 12);
-    const w = (s, x, y, size, font, fill, edge) => { q.font = `${size}px "${font}", "Jua", sans-serif`; q.textAlign = "center"; q.lineJoin = "round"; const m = q.measureText(s).width; if (m > 980) q.font = `${(size * 980) / m}px "${font}", "Jua", sans-serif`; if (edge) { q.strokeStyle = Art.INK; q.lineWidth = edge; q.strokeText(s, x, y); } q.fillStyle = fill; q.fillText(s, x, y); };
-    w(t(last.name), 540, 130, 56, "Jua", Art.INK); w($("rDist").textContent, 540, 330, 200, "Bagel Fat One", "#fff", 40);
-    portrait(q, 90, 400, 900, 560);
-    w(line(), 540, 1090, 50, "Jua", Art.INK); w(t("그린 대로 굴러감"), 540, 1215, 76, "Bagel Fat One", "#fff", 20); w("5bunman.kr/draw-roll", 540, 1295, 40, "Jua", Art.INK);
-    k.toBlob(async (blob) => {
-      const file = new File([blob], "draw-roll.png", { type: "image/png" });
-      if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; } }
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "draw-roll.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); flash($("save"), "저장됨");
-    }, "image/png");
-  }
 
   // ── 랭킹 (서버: supabase/functions/draw-roll-rank). 완주한 기록만, 한 사람당 길마다 가장 빠른 것 하나 ──
   const RANK_URL = "https://ggmfpxghefqoidxmfshr.supabase.co/functions/v1/draw-roll-rank";
   const RANK_ERR = { name: "그 이름은 쓸 수 없습니다. 다른 이름을 적어 주세요.", day: "날짜가 지난 길이라 올릴 수 없습니다.", fake: "서버에서 다시 굴려 보니 결과가 달랐습니다.", copy: "이미 올라와 있는 기록입니다.", many: "너무 자주 올렸습니다. 잠시 후 다시 해 주세요.",
     bot: "사람이 직접 그리고 굴린 기록만 올릴 수 있습니다.", ticket: "출발할 때 서버에 연결되지 않아 올릴 수 없습니다. 다시 굴려 주세요.", ink: "예전에 그린 그림이라 랭킹에 못 올립니다. 새로 그려서 굴려 주세요." };
+  const paintRankUp = () => { const b = $("rankUp"); b.dataset.ko = canRank() ? "랭킹에 올리기" : "랭킹"; b.textContent = t(b.dataset.ko); }; // 결과창 버튼: 올릴 기록이 없으면 순위만 보여 준다
   let rankDay = 0, rankAsk = 0, rankSending = false, rankData = null, rankErr = "";
   const canRank = () => !!last && !!last.k.time && !last.sent && (last.day === fixed() || last.day === today());
   function pid() {
@@ -322,7 +310,7 @@
       const d = await rankCall({ pid: pid(), name, code: l.code, steps: Math.round(l.k.time / C.DT), ticket: l.pass.ticket });
       l.sent = true; store.name = name; save(); gtag("event", "roll_rank_send", { course: kind(l.day) }); if (n === rankAsk) rankData = d;
     } catch (e) { if (n === rankAsk) rankErr = RANK_ERR[e.message] || "올리지 못했습니다. 다시 눌러 주세요."; }
-    rankSending = false; paintRank(); if (screen === "result") $("rankUp").hidden = !canRank();
+    rankSending = false; paintRank(); if (screen === "result") paintRankUp();
   }
 
   // ── 소리 (파일 없이 만든다) ──
@@ -448,7 +436,7 @@
   on("toolBody", () => { tool = "body"; paintDraw(); }); on("toolWheel", () => { tool = "wheel"; paintDraw(); });
   on("undo", () => { car.strokes.pop(); ink.pop(); keep(); paintDraw(); });
   on("clear", () => { car = blank(); ink = []; tool = "body"; keep(); paintDraw(); });
-  on("roll", roll); on("kick", kick); on("again", () => show("draw")); on("share", share); on("save", saveImage);
+  on("roll", roll); on("kick", kick); on("again", () => show("draw")); on("share", share);
   on("fresh", () => { car = blank(); ink = []; tool = "body"; keep(); show("draw"); }); on("rHome", () => { show("title"); paint(); });
   on("quit", () => { if (drop <= 0 && run) { run.done = true; finish(); } });
   on("fast", () => { speed = speed === 1 ? 2 : 1; $("fast").setAttribute("aria-pressed", speed === 2); });
@@ -461,7 +449,7 @@
   });
   on("dexClose", () => $("dex").close());
   $("dex").addEventListener("click", (e) => e.target === $("dex") && $("dex").close());
-  on("rankBtn", () => openRank(fixed())); on("rankUp", () => openRank(last.day)); on("rankClose", () => $("rank").close());
+  on("rankBtn", () => openRank(fixed())); on("rankUp", () => openRank(last.day > 1 ? today() : last.day)); on("rankClose", () => $("rank").close());
   on("rankFixed", () => loadRank(fixed())); on("rankDay", () => loadRank(today())); $("rankForm").addEventListener("submit", sendRank);
   $("rank").addEventListener("click", (e) => e.target === $("rank") && $("rank").close());
   addEventListener("keydown", (e) => { if (e.code === "Space" && screen === "run" && !e.repeat) { e.preventDefault(); kick(e); } if ((e.ctrlKey || e.metaKey) && e.key === "z" && screen === "draw") $("undo").click(); });
